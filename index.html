@@ -145,19 +145,20 @@ const cur=()=>localStorage.getItem('cur')||'$';
 const money=n=>cur()+' '+Number(n||0).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 /* ---------- base de datos (IndexedDB) ---------- */
-const STORES=['people','businesses','days','tasks','purchases'];
+const STORES=['people','businesses','days','tasks','purchases','payments'];
 const DEF_BIZ='biz-principal';
 const defaultBiz=()=>({id:DEF_BIZ,name:'Negocio principal',code:'',color:'#1f5eff',active:true});
 const dkey=(biz,date)=>biz+'|'+date; // clave de la bitácora (resumen) de un día para un negocio
 const dbp=new Promise((res,rej)=>{
-  const r=indexedDB.open('bitacora',3);
+  const r=indexedDB.open('bitacora',4);
   r.onupgradeneeded=ev=>{const d=r.result,tx=r.transaction,has=n=>d.objectStoreNames.contains(n),old=ev.oldVersion;
     if(!has('people'))d.createObjectStore('people',{keyPath:'id'});
     if(!has('tasks'))d.createObjectStore('tasks',{keyPath:'id'});
     if(!has('purchases'))d.createObjectStore('purchases',{keyPath:'id'});
     if(!has('meta'))d.createObjectStore('meta');
     if(!has('businesses'))d.createObjectStore('businesses',{keyPath:'id'});
-    tx.objectStore('businesses').put(defaultBiz());
+    if(old<3)tx.objectStore('businesses').put(defaultBiz());
+    if(!has('payments'))d.createObjectStore('payments',{keyPath:'id'});
     if(old>=1&&old<3){ // migración: todo lo existente pasa al "Negocio principal"
       for(const s of ['tasks','purchases'])tx.objectStore(s).openCursor().onsuccess=e=>{const c=e.target.result;
         if(c){const v=c.value;if(!v.biz){v.biz=DEF_BIZ;c.update(v)}c.continue()}};
@@ -480,13 +481,104 @@ $('#fJor').onsubmit=async e=>{
 };
 
 /* ---------- VISTA: calculadora de pagos ---------- */
+/* ---------- liquidaciones: lo trabajado que aún no se ha pagado ---------- */
+// Cada pago guarda qué parte de cada día cubre (dias/horas/monto); lo pendiente es lo trabajado menos lo cubierto.
+const METODOS={efectivo:'Efectivo',transferencia:'Transferencia',canje:'Canje',previo:'Ya pagado antes'};
+const r2=v=>Math.round(v*100)/100;
+const valorDe=(p,dias,horas)=>{const rate=+p.rate||0,t=p.payType||'dia';return t==='hora'?horas*rate:t==='mensual'?dias*rate/30:dias*rate};
+function pendientes(p,tasks,pays){
+  const mios=pays.filter(x=>x.pid===p.id),dias=[];
+  for(const d of [...new Set(tasks.filter(t=>(t.resp||[]).includes(p.id)).map(t=>t.date))].sort()){
+    const pd=personDay(tasks.filter(t=>t.date===d),p.id);let dd=pd.dias,hh=pd.horas;
+    for(const x of mios)for(const i of x.items||[])if(i.d===d){dd-=i.dias;hh-=i.horas}
+    dd=Math.max(0,dd);hh=Math.max(0,hh);
+    if((p.payType==='hora'?hh:dd)>0.001)dias.push({d,dias:dd,horas:hh,valor:valorDe(p,dd,hh)});
+  }
+  const credito=r2(mios.filter(x=>x.metodo!=='previo').reduce((a,x)=>a+x.monto-(x.items||[]).reduce((s,i)=>s+i.monto,0),0));
+  const valor=r2(dias.reduce((a,x)=>a+x.valor,0));
+  return {dias,valor,credito,neto:r2(valor-credito),nd:r2(dias.reduce((a,x)=>a+x.dias,0)),nh:r2(dias.reduce((a,x)=>a+x.horas,0))};
+}
+// reparte el dinero disponible entre los días pendientes, empezando por el más antiguo
+function repartir(dias,disponible){
+  const items=[];let resto=disponible;
+  for(const x of dias){
+    const k=x.valor<=resto+0.005?1:resto/x.valor;if(!(k>0.0001))break;
+    items.push({d:x.d,dias:x.dias*k,horas:x.horas*k,monto:r2(x.valor*k)});resto-=x.valor*k;if(k<1)break;
+  }
+  return items;
+}
+function enRango(d,alcance,ref){
+  if(alcance==='todo'||!ref)return true;
+  if(alcance==='dia')return d===ref;
+  if(alcance==='mes')return d.startsWith(ref.slice(0,7));
+  const lunes=addDays(ref,-((new Date(ref+'T12:00').getDay()+6)%7));
+  return d>=lunes&&d<=addDays(lunes,6);
+}
+async function openLiq(pid,done){
+  const p=pmap[pid],tasks=await dbAll('tasks'),pays=await dbAll('payments'),pen=pendientes(p,tasks,pays);
+  if(!(+p.rate>0))return alert(`Primero escribe el valor que se le paga a ${p.name} (pestaña Pagos, columna Valor).`);
+  if(!pen.dias.length)return alert(`${p.name} no tiene días pendientes por liquidar.`);
+  let dg=$('#dLiq');if(!dg){document.body.insertAdjacentHTML('beforeend','<dialog id="dLiq"></dialog>');dg=$('#dLiq')}
+  dg.innerHTML=`<form method="dialog"><h2 style="margin-top:0">Liquidar a ${esc(p.name)}</h2>
+    <div class="row"><div><label>Qué se liquida</label><select id="lA"><option value="todo">Todo lo pendiente</option><option value="dia">Un día</option><option value="semana">Una semana</option><option value="mes">Un mes</option></select></div>
+    <div id="lRefBox" hidden><label>Fecha dentro del periodo</label><input type="date" id="lRef" value="${pen.dias[0].d}"></div></div>
+    <p id="lRes"></p>
+    <div class="row"><div><label>Forma de pago</label><select id="lM">${Object.entries(METODOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+    <div><label>Valor entregado</label><input type="number" id="lV" min="0" step="0.01"></div>
+    <div><label>Fecha de pago</label><input type="date" id="lF" value="${today()}" required></div></div>
+    <label>Detalle (en canje: qué se entregó)</label><input id="lN">
+    <div class="bar" style="margin:14px 0 0"><span class="grow"></span><button type="button" class="b" id="lX">Cancelar</button><button type="button" class="b p" id="lOk">Registrar liquidación</button></div></form>`;
+  let sel=[],vsel=0;
+  const calc=()=>{
+    const a=$('#lA').value;$('#lRefBox').hidden=a==='todo';
+    sel=pen.dias.filter(x=>enRango(x.d,a,$('#lRef').value));vsel=r2(sel.reduce((s,x)=>s+x.valor,0));
+    $('#lRes').innerHTML=`<b>${sel.length} día(s)</b> · ${r2(sel.reduce((s,x)=>s+x.horas,0))} horas · valor <b>${money(vsel)}</b>${pen.credito>0?` · saldo a favor ya entregado ${money(pen.credito)}`:''}`;
+    $('#lV').value=Math.max(0,r2(vsel-pen.credito));
+  };
+  $('#lA').onchange=$('#lRef').onchange=calc;
+  $('#lM').onchange=e=>{const previo=e.target.value==='previo';$('#lV').disabled=previo;if(previo)$('#lV').value=vsel;else calc()};
+  $('#lX').onclick=()=>dg.close();
+  $('#lOk').onclick=async()=>{
+    const metodo=$('#lM').value,previo=metodo==='previo',nota=$('#lN').value.trim(),monto=previo?0:r2(+$('#lV').value||0);
+    if(!sel.length)return alert('No hay días pendientes en ese periodo.');
+    if(metodo==='canje'&&!nota)return alert('Escribe en el detalle qué se entregó como canje.');
+    if(!$('#lF').value)return alert('Elige la fecha de pago.');
+    const disp=previo?vsel:r2(monto+Math.max(0,pen.credito));
+    if(!(disp>0))return alert('Escribe el valor entregado.');
+    if(!previo&&disp>vsel+0.005&&!confirm(`Entregas ${money(r2(disp-vsel))} más de lo pendiente en ese periodo. Quedará como saldo a favor para después. ¿Continuar?`))return;
+    $('#lOk').disabled=true;
+    await dbPut('payments',{id:uid(),pid,date:$('#lF').value,metodo,monto,nota,items:repartir(sel,disp)});
+    dg.close();toast('Liquidación registrada');done();
+  };
+  calc();dg.showModal();
+}
+async function drawLiq(){
+  const box=$('#liq');if(!box)return;
+  const tasks=await dbAll('tasks'),pays=await dbAll('payments');
+  const filas=people.map(p=>({p,...pendientes(p,tasks,pays)})).filter(r=>r.dias.length||r.credito);
+  box.innerHTML=filas.length?`<table><tr><th>Trabajador</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Trabajado sin pagar</th><th class="n">Saldo a favor</th><th class="n">Por pagar</th><th></th></tr>${filas.map(r=>`<tr>
+    <td><b>${esc(r.p.name)}</b>${r.dias.length?`<br><span class="mut">desde ${r.dias[0].d}</span>`:''}</td><td class="n">${r.nd}</td><td class="n">${r.nh}</td>
+    <td class="n">${+r.p.rate>0?money(r.valor):'<span class="tag warn">falta el valor</span>'}</td><td class="n">${r.credito?money(r.credito):'—'}</td>
+    <td class="n"><b>${+r.p.rate>0?money(r.neto):'—'}</b></td><td class="n">${r.dias.length?`<button type="button" class="b s p" data-liq="${r.p.id}">Liquidar</button>`:''}</td></tr>`).join('')}
+    <tr><td><b>Total por pagar</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${money(filas.reduce((a,r)=>a+(+r.p.rate>0?Math.max(0,r.neto):0),0))}</b></td><td></td></tr></table>`:'<div class="empty">Nada pendiente por liquidar.</div>';
+  const hist=[...pays].sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0));
+  $('#liqH').innerHTML=hist.length?`<table><tr><th>Fecha</th><th>Trabajador</th><th>Forma</th><th class="n">Valor entregado</th><th>Días cubiertos</th><th>Detalle</th><th></th></tr>${hist.map(x=>`<tr><td style="white-space:nowrap">${x.date}</td><td>${esc(pname(x.pid))}</td><td>${METODOS[x.metodo]}</td>
+    <td class="n">${x.metodo==='previo'?'—':money(x.monto)}</td><td>${x.items.length?`${x.items.length} (${x.items[0].d} a ${x.items[x.items.length-1].d})`:'—'}</td><td>${esc(x.nota)}</td>
+    <td><button type="button" class="b s" data-anular="${x.id}">Anular</button></td></tr>`).join('')}</table>`:'<div class="empty">Todavía no hay pagos registrados.</div>';
+  box.onclick=e=>{const id=e.target.dataset.liq;if(id)openLiq(id,drawLiq)};
+  $('#liqH').onclick=async e=>{const id=e.target.dataset.anular;
+    if(id&&confirm('¿Anular este pago? Los días que cubría vuelven a quedar pendientes.')){await dbDel('payments',id);drawLiq()}};
+}
+
 let pagoFrom=today().slice(0,8)+'01',pagoTo=today();
 const PAY_TYPES={dia:'Por día',hora:'Por hora',mensual:'Sueldo mensual'};
 async function vPagos(){
   const tasksA=await dbAll('tasks');
   const hj=()=>+(localStorage.getItem('horasJornada')||8);
   let adjAll={};try{adjAll=JSON.parse(localStorage.getItem('pagoAdj')||'{}')}catch(e){}
-  $('#app').innerHTML=`<div class="card noprint"><h2>Calculadora de pagos y costo de mano de obra</h2>
+  $('#app').innerHTML=`<div class="card noprint"><h2>💵 Pendiente de liquidar (todo lo trabajado sin pagar)</h2><div style="overflow-x:auto" id="liq"></div></div>
+    <div class="card noprint"><h2>Pagos registrados</h2><div style="overflow-x:auto" id="liqH"></div></div>
+    <div class="card noprint"><h2>Calculadora de pagos y costo de mano de obra</h2>
     <p class="mut">Calcula, por trabajador, los días y horas trabajados en el periodo según las jornadas registradas (medio día = ½, día completo = 1; si no se especificó, se asume día completo).
     Ajusta la forma de pago y el valor de cada persona; puedes corregir días u horas, sumar bonos y restar adelantos. Abajo se reparte el costo entre los negocios.</p>
     <div class="bar" style="margin:0"><div><label>Desde</label><input type="date" id="p1" value="${pagoFrom}"></div>
@@ -519,6 +611,7 @@ async function vPagos(){
     return {dias,horas,base,total};
   };
   const draw=()=>{
+    drawLiq();
     const n2=v=>Math.round(v*100)/100;
     $('#ptit').textContent=`Pagos por trabajador · del ${pagoFrom} al ${pagoTo}`;
     let tBase=0,tTot=0;
@@ -600,6 +693,7 @@ async function vMes(){
     <div><label>Negocio</label><select id="aB"><option value="">— no cambiar —</option>${bizOpts('')}</select></div>
     <div><button type="button" class="b" id="aOk">Aplicar a los días marcados</button></div></div>
     <div class="bar" style="margin:10px 0 0"><button type="button" class="b s" data-marca="1,2,3,4,5">Marcar lunes a viernes</button><button type="button" class="b s" data-marca="1,2,3,4,5,6">Marcar lunes a sábado</button></div></div>
+    <div class="card"><div class="bar" style="margin:0"><span id="mPen"></span><span class="grow"></span><button type="button" class="b p" id="mLiq">💵 Liquidar</button></div></div>
     <div class="card"><div style="overflow-x:auto"><table id="mTab"><tr><th>Trabajó</th><th>Día</th><th>Horas</th><th>Actividad</th><th>Negocio</th><th></th></tr>${filas}</table></div>
     <div class="bar" style="margin:12px 0 0;position:sticky;bottom:0;background:inherit;padding:8px 0"><b id="mTot"></b><span class="grow"></span><button type="button" class="b p" id="mSave">Guardar mes</button></div></div>`;
   const rows=()=>[...document.querySelectorAll('#mTab tr[data-date]')];
@@ -608,6 +702,10 @@ async function vMes(){
     $('#mTot').textContent=`${new Set(on.map(r=>r.dataset.date)).size} día(s) · ${String(Math.round(h*100)/100).replace('.',',')} horas`};
   const toca=r=>{r.dataset.dirty='1';mesDirty=true};
   total();
+  const verPen=async()=>{if(!pmap[pid])return;const x=pendientes(pmap[pid],await dbAll('tasks'),await dbAll('payments'));
+    $('#mPen').innerHTML=`Pendiente de liquidar (todas las fechas): <b>${x.nd} día(s) · ${x.nh} horas${+pmap[pid].rate>0?' · '+money(x.neto):' · falta definir el valor en Pagos'}</b>`};
+  verPen();
+  $('#mLiq').onclick=()=>{if(mesDirty)return alert('Primero pulsa "Guardar mes".');openLiq(pid,verPen)};
   const cambia=e=>{const r=e.target.closest('tr[data-date]');if(!r)return;
     if(!e.target.matches('.mk')&&e.target.value&&!e.target.matches('.mb'))r.querySelector('.mk').checked=true;toca(r);total()};
   $('#mTab').oninput=cambia;$('#mTab').onchange=cambia;
@@ -1419,7 +1517,7 @@ async function syncOnce(){
   }
   for(const s of ['tasks','purchases']){ // dos dispositivos pudieron generar el mismo código
     const seen=new Set();
-    for(const r of merged[s].sort((a,b)=>(a.u||0)-(b.u||0)))if(r.code){if(seen.has(r.code)){delete r.code;r.u=Date.now()}else seen.add(r.code)}
+    for(const r of merged[s].sort((a,b)=>(a.u||0)-(b.u||0)))if(r.code){if(seen.has(r.code)){delete r.code;r.u=Math.max(Date.now(),(r.u||0)+1)}else seen.add(r.code)}
   }
 
   // evidencias: subir las que faltan en la nube y bajar las que faltan aquí
