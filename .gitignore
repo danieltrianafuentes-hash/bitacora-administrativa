@@ -1,0 +1,8 @@
+*
+!.gitignore
+!README.md
+!index.html
+!jspdf.umd.min.js
+!servidor.cjs
+!Abrir app.cmd
+!Abrir app.ps1

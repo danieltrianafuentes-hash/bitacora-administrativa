@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitácora Administrativa</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2433;--mut:#667085;--line:#e1e4ea;--pri:#1f5eff;--pri2:#e8eefe;--ok:#12805c;--warn:#b54708;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2030;--ink:#e8ebf2;--mut:#98a2b3;--line:#2c3347;--pri:#6d95ff;--pri2:#22305a;--ok:#4cc9a0;--warn:#f5a45d;--bad:#ff7b6b}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+h1{font-size:18px;margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mut);cursor:pointer}
+nav button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+main{padding:20px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:110px;resize:vertical}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:12px}
+button.b{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+button.b.p{background:var(--pri);border-color:var(--pri);color:#fff}
+button.b.d{color:var(--bad)}
+button.b.s{padding:4px 10px;font-size:13px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar .grow{flex:1}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;background:var(--card)}
+.item:hover{border-color:var(--pri)}
+.item .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.item b{font-weight:600}
+.mut{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);margin:2px 4px 2px 0}
+.tag.ok{background:rgba(18,128,92,.15);color:var(--ok)}.tag.warn{background:rgba(181,71,8,.15);color:var(--warn)}.tag.socio{background:#fff3c4;color:#7a5b00}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.th{position:relative;width:84px;height:84px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:4px;word-break:break-all}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.th .x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:50%;width:20px;height:20px;cursor:pointer;line-height:1;z-index:2}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
+td.n,th.n{text-align:right;white-space:nowrap}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(640px,94vw);padding:20px;max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:flex;gap:6px;align-items:center;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--ink);cursor:pointer;font-size:14px}
+.chk input{width:auto}
+.stat{display:flex;gap:16px;flex-wrap:wrap}.stat div{flex:1;min-width:140px}.stat b{font-size:20px;display:block}
+.day{break-inside:avoid;border-top:2px solid var(--ink);padding-top:10px;margin-top:22px}
+.chkl{display:flex;gap:6px;align-items:center;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--ink);cursor:pointer;font-size:14px}
+.chkl input{width:auto}
+.micbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.micbar select{padding:4px 8px;font-size:13px}
+button.b.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.65}}
+.seg{display:inline-flex;gap:0}.seg .b{border-radius:0}.seg .b:first-child{border-radius:8px 0 0 8px}.seg .b:last-child{border-radius:0 8px 8px 0}
+.grp{margin-bottom:14px}.grp h3{font-size:15px;margin:6px 0 8px}
+.jrow{display:grid;grid-template-columns:1fr 180px 130px auto;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.jrow{grid-template-columns:1fr 1fr}.jrow .jt{grid-column:1/-1}}
+.card h2 .bar{flex-wrap:wrap;justify-content:flex-end}
+.empty{color:var(--mut);padding:14px;text-align:center}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}main{padding:0}.th{border-color:#bbb}}
+</style>
+</head>
+<body>
+<header class="noprint"><div class="wrap">
+  <h1>📒 Bitácora Administrativa</h1>
+  <nav id="nav">
+    <button data-v="dia">Bitácora del día</button>
+    <button data-v="compras">Compras</button>
+    <button data-v="pagos">Pagos</button>
+    <button data-v="negocios">Negocios</button>
+    <button data-v="equipo">Equipo</button>
+    <button data-v="reportes">Reportes</button>
+    <button data-v="pdf">Diseño del PDF</button>
+    <button data-v="drive">☁ Google Drive</button>
+  </nav>
+</div></header>
+<main><div class="wrap" id="app"></div></main>
+<div id="toast" class="noprint" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;z-index:50;font-size:14px"></div>
+
+<!-- Modal tarea -->
+<dialog id="dTask"><form method="dialog" id="fTask">
+  <h2 id="dTaskT" style="margin-top:0">Tarea</h2>
+  <div style="margin-bottom:12px"><label>Negocio al que pertenece este trabajo</label><select id="tBiz" required></select></div>
+  <div class="row"><div><label>Fecha</label><input type="date" id="tDate" required></div>
+  <div><label>Jornada</label><select id="tJor"><option value="">Sin especificar</option><option value="medio">Medio día</option><option value="completo">Día completo</option></select></div>
+  <div><label>Estado</label><select id="tStatus"><option>Pendiente</option><option>En proceso</option><option>Completada</option></select></div></div>
+  <div style="margin-bottom:12px"><label>Título del trabajo</label><input id="tTitle" required placeholder="Ej: Instalación de tablero eléctrico"></div>
+  <div style="margin-bottom:12px"><label>Descripción / detalle</label><textarea id="tDesc"></textarea></div>
+  <div style="margin-bottom:12px"><label>Responsables (uno o varios)</label><div class="chk" id="tResp"></div></div>
+  <div style="margin-bottom:12px"><label>Evidencia (fotos o PDF)</label>
+    <input type="file" id="tFile" accept="image/*,application/pdf" multiple><div class="thumbs" id="tThumbs"></div></div>
+  <div class="bar" style="margin:0"><button type="button" class="b d" id="tDel">Eliminar</button><span class="grow"></span>
+    <button type="button" class="b" data-close>Cancelar</button><button class="b p" value="ok">Guardar</button></div>
+</form></dialog>
+
+<!-- Modal jornada de un trabajador -->
+<dialog id="dJor"><form method="dialog" id="fJor">
+  <h2 style="margin-top:0">Jornada de un trabajador</h2>
+  <p class="mut" style="margin-top:0">Anota lo que hizo una persona en el día. Cada actividad va al negocio que corresponda.</p>
+  <div class="row"><div><label>Trabajador</label><select id="jPer"></select></div>
+  <div><label>Fecha</label><input type="date" id="jDate" required></div></div>
+  <label>Actividades</label><div id="jRows"></div>
+  <button type="button" class="b s" id="jAdd" style="margin-bottom:14px">+ Otra actividad</button>
+  <div class="bar" style="margin:0"><span class="grow"></span>
+    <button type="button" class="b" data-close>Cancelar</button><button class="b p" value="ok">Guardar jornada</button></div>
+</form></dialog>
+
+<!-- Modal compra -->
+<dialog id="dBuy"><form method="dialog" id="fBuy">
+  <h2 id="dBuyT" style="margin-top:0">Compra</h2>
+  <div style="margin-bottom:12px"><label>Negocio al que pertenece esta compra</label><select id="bBiz" required></select></div>
+  <div class="row"><div><label>Fecha</label><input type="date" id="bDate" required></div>
+  <div><label>Monto total</label><input type="number" step="0.01" min="0" id="bAmt" required></div></div>
+  <div class="row"><div><label>Proveedor / tienda</label><input id="bSup" required></div>
+  <div><label>N° factura / recibo</label><input id="bInv"></div></div>
+  <div style="margin-bottom:12px"><label>Descripción de lo comprado</label><textarea id="bDesc" style="min-height:70px" required></textarea></div>
+  <div class="row"><div><label>Categoría</label><select id="bCat"><option>Materiales</option><option>Herramientas</option><option>Combustible</option><option>Transporte</option><option>Alimentación</option><option>Servicios</option><option>Oficina</option><option>Otros</option></select></div>
+  <div><label>Método de pago</label><select id="bPay"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Crédito</option></select></div></div>
+  <div class="row"><div><label>Responsable de la compra</label><select id="bResp"></select></div>
+  <div><label>Autorizado por (socio)</label><select id="bAuth"></select></div></div>
+  <div style="margin-bottom:12px"><label>Evidencia (foto de factura, PDF, material recibido)</label>
+    <input type="file" id="bFile" accept="image/*,application/pdf" multiple><div class="thumbs" id="bThumbs"></div></div>
+  <div class="bar" style="margin:0"><button type="button" class="b d" id="bDel">Eliminar</button><span class="grow"></span>
+    <button type="button" class="b" data-close>Cancelar</button><button class="b p" value="ok">Guardar</button></div>
+</form></dialog>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID();
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const fmtDate=s=>new Date(s+'T12:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const cur=()=>localStorage.getItem('cur')||'$';
+const money=n=>cur()+' '+Number(n||0).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- base de datos (IndexedDB) ---------- */
+const STORES=['people','businesses','days','tasks','purchases'];
+const DEF_BIZ='biz-principal';
+const defaultBiz=()=>({id:DEF_BIZ,name:'Negocio principal',code:'',color:'#1f5eff',active:true});
+const dkey=(biz,date)=>biz+'|'+date; // clave de la bitácora (resumen) de un día para un negocio
+const dbp=new Promise((res,rej)=>{
+  const r=indexedDB.open('bitacora',3);
+  r.onupgradeneeded=ev=>{const d=r.result,tx=r.transaction,has=n=>d.objectStoreNames.contains(n),old=ev.oldVersion;
+    if(!has('people'))d.createObjectStore('people',{keyPath:'id'});
+    if(!has('tasks'))d.createObjectStore('tasks',{keyPath:'id'});
+    if(!has('purchases'))d.createObjectStore('purchases',{keyPath:'id'});
+    if(!has('meta'))d.createObjectStore('meta');
+    if(!has('businesses'))d.createObjectStore('businesses',{keyPath:'id'});
+    tx.objectStore('businesses').put(defaultBiz());
+    if(old>=1&&old<3){ // migración: todo lo existente pasa al "Negocio principal"
+      for(const s of ['tasks','purchases'])tx.objectStore(s).openCursor().onsuccess=e=>{const c=e.target.result;
+        if(c){const v=c.value;if(!v.biz){v.biz=DEF_BIZ;c.update(v)}c.continue()}};
+      tx.objectStore('days').getAll().onsuccess=e=>{const all=e.target.result;
+        d.deleteObjectStore('days');const ns=d.createObjectStore('days',{keyPath:'id'});
+        all.forEach(x=>ns.put({...x,biz:DEF_BIZ,id:dkey(DEF_BIZ,x.date)}))};
+    }else if(!has('days'))d.createObjectStore('days',{keyPath:'id'});
+  };
+  r.onblocked=()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:16px;background:#fff3c4;color:#000">Hay otra pestaña de la app abierta. Ciérrala y recarga esta página para actualizar los datos.</p>')};
+  r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();location.reload()};res(r.result)};r.onerror=()=>rej(r.error);
+});
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function st(name,mode='readonly'){return (await dbp).transaction(name,mode).objectStore(name)}
+const dbAll=async n=>req((await st(n)).getAll());
+const dbGet=async(n,k)=>req((await st(n)).get(k));
+const dbPut=async(n,v)=>req((await st(n,'readwrite')).put(v));
+const dbDel=async(n,k)=>req((await st(n,'readwrite')).delete(k));
+const dbClear=async n=>req((await st(n,'readwrite')).clear());
+
+/* ---------- códigos de identificación ---------- */
+// Día: D-AAAAMMDD · Trabajo: T-AAAAMMDD-NN · Compra: C-AAAAMMDD-NN · Evidencia: <código>-ENN
+const pad=n=>String(n).padStart(2,'0');
+const fcode=(rec,f)=>rec&&rec.code&&f.n?`${rec.code}-E${pad(f.n)}`:'';
+const safeName=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_');
+const evName=(rec,f)=>`${fcode(rec,f)}_${safeName(f.name)}`;
+function numFiles(r){let ch=false,mx=Math.max(0,...(r.files||[]).map(f=>f.n||0));
+  for(const f of r.files||[])if(!f.n){f.n=++mx;ch=true}return ch}
+async function ensureCodes(){
+  // los negocios con código propio (ej. "MV") lo anteponen a los códigos nuevos: MV-T-20261031-01
+  const bz=Object.fromEntries((await dbAll('businesses')).map(b=>[b.id,b]));
+  const bp=r=>bz[r.biz]?.code?bz[r.biz].code+'-':'';
+  for(const d of await dbAll('days')){let ch=false;if(!d.code){d.code=bp(d)+'D-'+d.date.replaceAll('-','');ch=true}
+    if(numFiles(d))ch=true;if(ch)await dbPut('days',d)}
+  for(const [store,p] of [['tasks','T'],['purchases','C']]){
+    const all=await dbAll(store),used={};
+    const pre=c=>c.replace(/-\d+$/,'');
+    all.forEach(r=>{if(r.code){const m=r.code.match(/-(\d+)$/);used[pre(r.code)]=Math.max(used[pre(r.code)]||0,+m[1])}});
+    for(const r of all.sort((a,b)=>a.date.localeCompare(b.date))){let ch=false;
+      if(!r.code){const k=`${bp(r)}${p}-${r.date.replaceAll('-','')}`;used[k]=(used[k]||0)+1;r.code=`${k}-${pad(used[k])}`;ch=true}
+      if(numFiles(r))ch=true;if(ch)await dbPut(store,r)}
+  }
+}
+
+/* ---------- archivos (evidencias) ---------- */
+async function prepFile(f){
+  if(f.type.startsWith('image/')){ // reduce fotos grandes para ahorrar espacio
+    try{
+      const bmp=await createImageBitmap(f);const m=1800,k=Math.min(1,m/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=bmp.width*k;c.height=bmp.height*k;
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+      return {id:uid(),name:f.name.replace(/\.\w+$/,'')+'.jpg',type:'image/jpeg',blob};
+    }catch(e){}
+  }
+  return {id:uid(),name:f.name,type:f.type,blob:f};
+}
+function thumbs(files,box,editable,onRemove){
+  box.innerHTML='';
+  files.forEach(f=>{
+    const url=URL.createObjectURL(f.blob);const d=document.createElement('div');d.className='th';d.title=f.name;
+    d.innerHTML=f.type.startsWith('image/')?`<img src="${url}" alt="">`:`📄<br>${esc(f.name)}`;
+    d.onclick=e=>{e.stopPropagation();window.open(url,'_blank')};
+    if(editable){const x=document.createElement('button');x.type='button';x.className='x';x.textContent='×';
+      x.onclick=e=>{e.stopPropagation();onRemove(f.id)};d.appendChild(x)}
+    box.appendChild(d);
+  });
+}
+function bindFiles(input,box,getFiles){
+  const refresh=()=>thumbs(getFiles(),box,true,id=>{const a=getFiles();a.splice(a.findIndex(f=>f.id===id),1);refresh()});
+  input.onchange=async()=>{for(const f of input.files)getFiles().push(await prepFile(f));input.value='';refresh()};
+  return refresh;
+}
+
+/* ---------- estado ---------- */
+let view='dia',date=today(),people=[],pmap={},bizs=[],bmap={};
+const GEN='general'; // los resúmenes del día son generales (no pertenecen a un negocio)
+let curBiz=localStorage.getItem('curBiz')||DEF_BIZ,repBiz='',repGroup='dia'; // último negocio usado en formularios; filtro de listas/reportes ('' = todos)
+let rangeFrom=today().slice(0,8)+'01',rangeTo=today(),rangePerson='',repKind='todo';
+const pname=id=>pmap[id]?pmap[id].name:'(eliminado)';
+const bname=id=>bmap[id]?bmap[id].name:'(sin negocio)';
+const setBiz=id=>{curBiz=id;localStorage.setItem('curBiz',id)};
+const btag=id=>{const c=bmap[id]?.color||'#888';return `<span class="tag" style="background:${c}22;color:${c};border:1px solid ${c}55">🏢 ${esc(bname(id))}</span>`};
+const bizOpts=(sel,all)=>(all?`<option value="">Todos los negocios</option>`:'')+bizs.filter(b=>b.active||b.id===sel).map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.name)}</option>`).join('');
+async function loadPeople(){
+  bizs=await dbAll('businesses');
+  if(!bizs.length){await dbPut('businesses',defaultBiz());bizs=await dbAll('businesses')}
+  bizs.sort((a,b)=>a.name.localeCompare(b.name));bmap=Object.fromEntries(bizs.map(b=>[b.id,b]));
+  if(!bmap[curBiz])setBiz((bizs.find(b=>b.active)||bizs[0]).id);
+  people=await dbAll('people');
+  if(!people.length){
+    for(const n of ['Socio 1','Socio 2','Socio 3'])await dbPut('people',{id:uid(),name:n,role:'Socio',active:true});
+    people=await dbAll('people');
+  }
+  people.sort((a,b)=>(a.role==='Socio'?0:1)-(b.role==='Socio'?0:1)||a.name.localeCompare(b.name));
+  pmap=Object.fromEntries(people.map(p=>[p.id,p]));
+}
+const activeOrSel=(sel=[])=>people.filter(p=>p.active||sel.includes(p.id));
+const ptag=id=>`<span class="tag ${pmap[id]?.role==='Socio'?'socio':''}">${esc(pname(id))}</span>`;
+const filesBox=files=>files&&files.length?`<div class="thumbs" data-files></div>`:'';
+function fillThumbs(root,list){ // list: arrays de files en el mismo orden que los [data-files]
+  root.querySelectorAll('[data-files]').forEach((b,i)=>thumbs(list[i],b,false));
+}
+
+/* ---------- navegación ---------- */
+$('#nav').onclick=e=>{if(e.target.dataset.v){view=e.target.dataset.v;render()}};
+async function render(){
+  if(stopMic)stopMic();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  await loadPeople();await migrateDays();await ensureCodes();
+  await ({dia:vDia,compras:vCompras,pagos:vPagos,negocios:vNegocios,equipo:vEquipo,reportes:vReportes,pdf:vPdfDiseno,drive:vDrive}[view])();
+}
+
+/* ---------- VISTA: bitácora del día ---------- */
+async function vDia(){
+  const day=(await dbGet('days',dkey(GEN,date)))||{id:dkey(GEN,date),biz:GEN,date,summary:'',author:'',files:[]};
+  const tasks=(await dbAll('tasks')).filter(t=>t.date===date);
+  const buys=(await dbAll('purchases')).filter(p=>p.date===date);
+  const modo=localStorage.getItem('diaModo')||'persona';
+  const app=$('#app');
+  app.innerHTML=`
+  <div class="bar noprint">
+    <button class="b" id="prev">◀</button><input type="date" id="dpick" value="${date}" style="width:auto">
+    <button class="b" id="next">▶</button><button class="b" id="tod">Hoy</button><span class="grow"></span>
+    <button class="b" id="rep">🖨 Reporte del día</button>
+    <button class="b p" id="pdfDay">📄 PDF del día</button>
+    ${canShareFiles()?'<button class="b" id="shDay">📤 Compartir PDF</button>':''}
+  </div>
+  <h2 style="text-transform:capitalize;margin:0 0 14px">${fmtDate(date)}</h2>
+
+  <div class="card"><h2>Trabajos del día
+    <span class="bar" style="margin:0"><span class="seg"><button class="b s ${modo==='persona'?'p':''}" data-modo="persona">👷 Por trabajador</button><button class="b s ${modo==='negocio'?'p':''}" data-modo="negocio">🏢 Por negocio</button></span>
+    <button class="b p s" id="addJ">+ Jornada de un trabajador</button><button class="b s" id="addT">+ Actividad</button></span></h2>
+    <div id="tasks"></div></div>
+
+  <div class="card"><h2>Resumen general del día</h2>
+    <textarea id="sum" placeholder="Opcional: comentario general de la jornada (clima, visitas, problemas, pendientes…)">${esc(day.summary)}</textarea>
+    <div class="row" style="margin-top:12px"><div><label>Registrado por</label>
+      <select id="auth"><option value="">— elegir —</option>${activeOrSel([day.author]).map(p=>`<option value="${p.id}" ${p.id===day.author?'selected':''}>${esc(p.name)} (${p.role})</option>`).join('')}</select></div>
+    <div><label>Evidencia general del día (fotos / PDF)</label><input type="file" id="dfile" accept="image/*,application/pdf" multiple></div></div>
+    <div class="thumbs" id="dthumbs"></div>
+    <div class="bar" style="margin:12px 0 0"><span class="grow"></span><span class="mut" id="saved"></span><button class="b p" id="saveDay">Guardar resumen</button></div>
+  </div>
+
+  <div class="card"><h2>Compras del día <button class="b p s" id="addB">+ Registrar compra</button></h2>
+    <div id="buys">${buys.length?'':'<div class="empty">Sin compras este día.</div>'}</div></div>`;
+
+  $('#sum').before(micBar($('#sum'),true));
+  $('#prev').onclick=()=>{date=addDays(date,-1);render()};
+  $('#next').onclick=()=>{date=addDays(date,1);render()};
+  $('#tod').onclick=()=>{date=today();render()};
+  $('#dpick').onchange=e=>{if(e.target.value){date=e.target.value;render()}};
+  $('#rep').onclick=()=>{rangeFrom=rangeTo=date;rangePerson='';repKind='todo';repBiz='';repGroup='dia';view='reportes';render()};
+  $('#pdfDay').onclick=e=>exportPdf({from:date,to:date,person:'',kind:'todo',group:'dia'},false,e.target);
+  if($('#shDay'))$('#shDay').onclick=e=>exportPdf({from:date,to:date,person:'',kind:'todo',group:'dia'},true,e.target);
+  app.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{localStorage.setItem('diaModo',b.dataset.modo);render()});
+
+  const files=day.files||[];
+  const rf=bindFiles($('#dfile'),$('#dthumbs'),()=>files);rf();
+  $('#saveDay').onclick=async()=>{
+    await dbPut('days',{...day,id:dkey(GEN,date),biz:GEN,date,summary:$('#sum').value.trim(),author:$('#auth').value,files});autoSync(date);
+    $('#saved').textContent='✔ Guardado';setTimeout(()=>$('#saved')&&($('#saved').textContent=''),2500);
+  };
+
+  // trabajos agrupados por trabajador o por negocio; una actividad con varias personas aparece con cada una
+  const lists=[];
+  const item=(t,showBiz)=>{if(t.files&&t.files.length)lists.push(t.files);return `
+    <div class="item" data-t="${t.id}"><div class="top"><b>${esc(t.title)} <span class="mut">${t.code||''}</span></b>
+      <span>${showBiz?btag(t.biz):''}${jtag(t.jornada)}<span class="tag ${t.status==='Completada'?'ok':t.status==='En proceso'?'warn':''}">${t.status}</span></span></div>
+      ${t.desc?`<div class="mut">${esc(t.desc).replace(/\n/g,'<br>')}</div>`:''}
+      <div style="margin-top:6px">${(t.resp||[]).map(ptag).join('')||'<span class="mut">Sin responsable</span>'}</div>
+      ${filesBox(t.files)}</div>`};
+  let html='';
+  if(!tasks.length)html='<div class="empty">Aún no hay trabajos este día. Usa “+ Jornada de un trabajador” para anotar rápido lo que hizo cada persona.</div>';
+  else if(modo==='persona'){
+    const ids=[...new Set(tasks.flatMap(t=>t.resp||[]))];
+    const orden=people.filter(p=>ids.includes(p.id));
+    for(const p of orden){const pd=personDay(tasks,p.id);
+      html+=`<div class="grp"><h3>👷 ${esc(p.name)} <span class="mut">${fmtDias(pd.dias)}${pd.assumed?' (jornada sin especificar, se asume)':''} · ${Object.entries(pd.share).map(([b,v])=>esc(bname(b))+' '+fmtDias(v)).join(' · ')}</span></h3>
+        ${pd.tasks.map(t=>item(t,true)).join('')}</div>`}
+    const sin=tasks.filter(t=>!(t.resp||[]).length);
+    if(sin.length)html+=`<div class="grp"><h3>Sin responsable</h3>${sin.map(t=>item(t,true)).join('')}</div>`;
+  }else{
+    for(const b of bizs){const bt=tasks.filter(t=>t.biz===b.id);if(!bt.length)continue;
+      html+=`<div class="grp" style="border-left:5px solid ${b.color};padding-left:10px"><h3>🏢 ${esc(b.name)} <span class="mut">${bt.length} actividad(es)</span></h3>${bt.map(t=>item(t,false)).join('')}</div>`}
+    const otros=tasks.filter(t=>!bmap[t.biz]);
+    if(otros.length)html+=`<div class="grp"><h3>Sin negocio</h3>${otros.map(t=>item(t,false)).join('')}</div>`;
+  }
+  $('#tasks').innerHTML=html;fillThumbs($('#tasks'),lists);
+
+  $('#buys').insertAdjacentHTML('beforeend',buys.map(b=>`
+    <div class="item" data-b="${b.id}"><div class="top"><b>${esc(b.supplier)} — ${money(b.amount)} <span class="mut">${b.code||''}</span></b><span>${btag(b.biz)}<span class="tag">${esc(b.category)}</span></span></div>
+      <div class="mut">${esc(b.desc)}</div>
+      <div style="margin-top:6px">Compró: ${ptag(b.resp)} ${b.auth?'Autorizó: '+ptag(b.auth):''}</div>
+      ${filesBox(b.files)}</div>`).join(''));
+  fillThumbs($('#buys'),buys.filter(b=>b.files&&b.files.length).map(b=>b.files));
+  $('#tasks').onclick=e=>{const i=e.target.closest('[data-t]');if(i)openTask(tasks.find(t=>t.id===i.dataset.t))};
+  $('#buys').onclick=e=>{const i=e.target.closest('[data-b]');if(i)openBuy(buys.find(b=>b.id===i.dataset.b))};
+  $('#addT').onclick=()=>openTask();
+  $('#addJ').onclick=()=>openJornada();
+  $('#addB').onclick=()=>openBuy();
+}
+
+/* ---------- modal: tarea ---------- */
+let editT=null;
+function openTask(t){
+  editT=t?{...t,files:[...(t.files||[])]}:{id:uid(),biz:view==='dia'?curBiz:(repBiz||curBiz),date,title:'',desc:'',status:'Pendiente',resp:[],files:[]};
+  $('#dTaskT').textContent=t?'Editar trabajo':'Nuevo trabajo';
+  $('#tBiz').innerHTML=bizOpts(editT.biz);
+  $('#tDate').value=editT.date;$('#tStatus').value=editT.status;$('#tJor').value=editT.jornada||'';$('#tTitle').value=editT.title;$('#tDesc').value=editT.desc;
+  $('#tResp').innerHTML=activeOrSel(editT.resp).map(p=>`<label><input type="checkbox" value="${p.id}" ${editT.resp.includes(p.id)?'checked':''}>${esc(p.name)}${p.role==='Socio'?' ★':''}</label>`).join('');
+  bindFiles($('#tFile'),$('#tThumbs'),()=>editT.files)();
+  $('#tDel').style.display=t?'':'none';
+  $('#dTask').showModal();
+}
+$('#fTask').onsubmit=async e=>{
+  if(e.submitter?.value!=='ok')return;
+  const prev=editT.date;
+  Object.assign(editT,{biz:$('#tBiz').value,jornada:$('#tJor').value,date:$('#tDate').value,status:$('#tStatus').value,title:$('#tTitle').value.trim(),desc:$('#tDesc').value.trim(),
+    resp:[...document.querySelectorAll('#tResp input:checked')].map(i=>i.value)});
+  await dbPut('tasks',editT);date=editT.date;if(view==='dia')setBiz(editT.biz);autoSync(editT.date,prev);render();
+};
+$('#tDel').onclick=async()=>{if(confirm('¿Eliminar este trabajo y su evidencia?')){await dbDel('tasks',editT.id);$('#dTask').close();render()}};
+
+/* ---------- modal: compra ---------- */
+let editB=null;
+function openBuy(b){
+  editB=b?{...b,files:[...(b.files||[])]}:{id:uid(),biz:view==='dia'?curBiz:(repBiz||curBiz),date,supplier:'',invoice:'',desc:'',amount:'',category:'Materiales',pay:'Efectivo',resp:'',auth:'',files:[]};
+  $('#dBuyT').textContent=b?'Editar compra':'Nueva compra';
+  $('#bBiz').innerHTML=bizOpts(editB.biz);
+  $('#bDate').value=editB.date;$('#bAmt').value=editB.amount;$('#bSup').value=editB.supplier;$('#bInv').value=editB.invoice;
+  $('#bDesc').value=editB.desc;$('#bCat').value=editB.category;$('#bPay').value=editB.pay;
+  const opt=(list,sel,ph)=>`<option value="">${ph}</option>`+list.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+  $('#bResp').innerHTML=opt(activeOrSel([editB.resp]),editB.resp,'— elegir —');
+  $('#bAuth').innerHTML=opt(people.filter(p=>p.role==='Socio'),editB.auth,'— sin autorización —');
+  bindFiles($('#bFile'),$('#bThumbs'),()=>editB.files)();
+  $('#bDel').style.display=b?'':'none';
+  $('#dBuy').showModal();
+}
+$('#fBuy').onsubmit=async e=>{
+  if(e.submitter?.value!=='ok')return;
+  const prev=editB.date;
+  Object.assign(editB,{biz:$('#bBiz').value,date:$('#bDate').value,amount:parseFloat($('#bAmt').value)||0,supplier:$('#bSup').value.trim(),invoice:$('#bInv').value.trim(),
+    desc:$('#bDesc').value.trim(),category:$('#bCat').value,pay:$('#bPay').value,resp:$('#bResp').value,auth:$('#bAuth').value});
+  await dbPut('purchases',editB);if(view==='dia'){date=editB.date;setBiz(editB.biz)}autoSync(editB.date,prev);render();
+};
+$('#bDel').onclick=async()=>{if(confirm('¿Eliminar esta compra y su evidencia?')){await dbDel('purchases',editB.id);$('#dBuy').close();render()}};
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]'))e.target.closest('dialog').close()});
+
+/* ---------- VISTA: compras ---------- */
+async function vCompras(){
+  const all=(await dbAll('purchases')).sort((a,b)=>b.date.localeCompare(a.date));
+  const app=$('#app');
+  app.innerHTML=`<div class="bar noprint"><div><label>Desde</label><input type="date" id="f1" value="${rangeFrom}"></div>
+    <div><label>Hasta</label><input type="date" id="f2" value="${rangeTo}"></div>
+    <div><label>Responsable</label><select id="f3"><option value="">Todos</option>${people.map(p=>`<option value="${p.id}" ${p.id===rangePerson?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label>Negocio</label><select id="f4">${bizOpts(repBiz,true)}</select></div>
+    <span class="grow"></span><button class="b" id="pdfB">📄 PDF de compras</button><button class="b p" id="newB">+ Registrar compra</button></div>
+    <div class="card" id="list"></div>`;
+  const draw=()=>{
+    rangeFrom=$('#f1').value;rangeTo=$('#f2').value;rangePerson=$('#f3').value;repBiz=$('#f4').value;
+    const l=all.filter(p=>(!repBiz||p.biz===repBiz)&&(!rangeFrom||p.date>=rangeFrom)&&(!rangeTo||p.date<=rangeTo)&&(!rangePerson||p.resp===rangePerson||p.auth===rangePerson));
+    const tot=l.reduce((s,p)=>s+p.amount,0);
+    $('#list').innerHTML=l.length?`<div class="stat" style="margin-bottom:12px"><div><span class="mut">Compras</span><b>${l.length}</b></div><div><span class="mut">Total</span><b>${money(tot)}</b></div></div>
+      <table><tr><th>Fecha</th><th>Proveedor / detalle</th><th>Categoría</th><th>Responsable</th><th>Evid.</th><th class="n">Monto</th></tr>
+      ${l.map(p=>`<tr data-b="${p.id}" style="cursor:pointer"><td>${p.date}<br><span class="mut">${p.code||''}</span>${repBiz?'':'<br>'+btag(p.biz)}</td><td><b>${esc(p.supplier)}</b><br><span class="mut">${esc(p.desc)}</span></td>
+      <td>${esc(p.category)}<br><span class="mut">${esc(p.pay)}</span></td><td>${ptag(p.resp)}${p.auth?'<br><span class="mut">Aut.:</span> '+ptag(p.auth):''}</td>
+      <td>${(p.files||[]).length?'📎 '+p.files.length:'<span class="tag warn">sin evidencia</span>'}</td><td class="n">${money(p.amount)}</td></tr>`).join('')}</table>`
+      :'<div class="empty">No hay compras en este filtro.</div>';
+    $('#list').onclick=e=>{const r=e.target.closest('[data-b]');if(r)openBuy(l.find(p=>p.id===r.dataset.b))};
+  };
+  ['f1','f2','f3','f4'].forEach(i=>$('#'+i).onchange=draw);draw();
+  $('#newB').onclick=()=>openBuy();
+  $('#pdfB').onclick=e=>exportPdf({from:$('#f1').value,to:$('#f2').value,person:$('#f3').value,kind:'c',biz:$('#f4').value},false,e.target);
+}
+
+/* ---------- jornadas: medio día / día completo ---------- */
+const JV={completo:1,medio:0.5};
+const JL={'':'Jornada sin especificar',medio:'Medio día',completo:'Día completo'};
+const jtag=j=>j?`<span class="tag" style="background:#eef2f6;color:#344054">${j==='medio'?'◐ Medio día':'● Día completo'}</span>`:'';
+const fmtDias=d=>{d=Math.round(d*100)/100;return d===1?'1 día':d===0.5?'½ día':String(d).replace('.',',')+' días'};
+// cuánto trabajó una persona en un día (máx. 1) y cómo se reparte entre negocios
+function personDay(tasks,pid){
+  const mine=tasks.filter(t=>(t.resp||[]).includes(pid));if(!mine.length)return null;
+  const ss=mine.reduce((a,t)=>a+(JV[t.jornada]||0),0),un=mine.filter(t=>!JV[t.jornada]);
+  const w=mine.map(t=>JV[t.jornada]||(un.length?Math.max(0,1-ss)/un.length:0)); // lo no especificado completa la jornada
+  const tw=w.reduce((a,b)=>a+b,0),dias=Math.min(1,tw);
+  const share={};mine.forEach((t,i)=>{share[t.biz]=(share[t.biz]||0)+(tw?w[i]/tw:0)*dias});
+  return {dias,share,assumed:un.length>0&&ss<1,tasks:mine};
+}
+
+/* ---------- modal: jornada de un trabajador (varias actividades de una vez) ---------- */
+function openJornada(){
+  $('#jDate').value=date;
+  $('#jPer').innerHTML='<option value="">— elegir trabajador —</option>'+people.filter(p=>p.active).map(p=>`<option value="${p.id}">${esc(p.name)} (${p.role})</option>`).join('');
+  $('#jRows').innerHTML='';addJRow();addJRow();
+  $('#dJor').showModal();
+}
+function addJRow(){
+  const r=document.createElement('div');r.className='jrow';
+  r.innerHTML=`<input class="jt" placeholder="Actividad realizada (ej: Limpieza del consultorio)">
+    <select class="jb">${bizOpts(curBiz)}</select>
+    <select class="jj"><option value="">Jornada…</option><option value="medio">Medio día</option><option value="completo">Día completo</option></select>
+    <button type="button" class="b s d" title="Quitar">✕</button>`;
+  r.querySelector('button').onclick=()=>r.remove();
+  $('#jRows').appendChild(r);
+}
+$('#jAdd').onclick=addJRow;
+$('#fJor').onsubmit=async e=>{
+  if(e.submitter?.value!=='ok')return;
+  const pid=$('#jPer').value,d=$('#jDate').value;
+  const rows=[...document.querySelectorAll('#jRows .jrow')].map(r=>({title:r.querySelector('.jt').value.trim(),biz:r.querySelector('.jb').value,jornada:r.querySelector('.jj').value})).filter(x=>x.title);
+  if(!pid||!rows.length){e.preventDefault();alert('Elige el trabajador y escribe al menos una actividad.');return}
+  for(const x of rows)await dbPut('tasks',{id:uid(),biz:x.biz,date:d,title:x.title,desc:'',status:'Completada',jornada:x.jornada,resp:[pid],files:[]});
+  setBiz(rows[rows.length-1].biz);date=d;autoSync(d);render();
+};
+
+/* ---------- VISTA: calculadora de pagos ---------- */
+let pagoFrom=today().slice(0,8)+'01',pagoTo=today();
+const PAY_TYPES={dia:'Por día',hora:'Por hora',mensual:'Sueldo mensual'};
+async function vPagos(){
+  const tasksA=await dbAll('tasks');
+  const hj=()=>+(localStorage.getItem('horasJornada')||8);
+  let adjAll={};try{adjAll=JSON.parse(localStorage.getItem('pagoAdj')||'{}')}catch(e){}
+  $('#app').innerHTML=`<div class="card noprint"><h2>Calculadora de pagos y costo de mano de obra</h2>
+    <p class="mut">Calcula, por trabajador, los días y horas trabajados en el periodo según las jornadas registradas (medio día = ½, día completo = 1; si no se especificó, se asume día completo).
+    Ajusta la forma de pago y el valor de cada persona; puedes corregir días u horas, sumar bonos y restar adelantos. Abajo se reparte el costo entre los negocios.</p>
+    <div class="bar" style="margin:0"><div><label>Desde</label><input type="date" id="p1" value="${pagoFrom}"></div>
+    <div><label>Hasta</label><input type="date" id="p2" value="${pagoTo}"></div>
+    <div><label>Horas por jornada completa</label><input type="number" id="p3" min="1" max="24" step="0.5" value="${hj()}" style="width:110px"></div>
+    <span class="grow"></span><button class="b" id="pcsv">⬇ CSV</button><button class="b p" id="pprt">🖨 Imprimir</button></div></div>
+    <div class="card"><h2 id="ptit">Pagos por trabajador</h2><div style="overflow-x:auto"><table id="ptab"></table></div>
+      <p class="mut" style="margin-bottom:0">Los días y horas en gris son automáticos; escribe encima para corregirlos (vacío = automático). Lo que escribes se recuerda para este mismo periodo.</p></div>
+    <div class="card"><h2>Costo de mano de obra por negocio</h2><div id="pbiz"></div></div>
+    <div class="card"><h2>Detalle de días por trabajador</h2><div id="pdet"></div></div>`;
+  let rows=[];
+  const key=pid=>`${pagoFrom}_${pagoTo}_${pid}`;
+  const compute=()=>{
+    pagoFrom=$('#p1').value;pagoTo=$('#p2').value;
+    const T=tasksA.filter(t=>(!pagoFrom||t.date>=pagoFrom)&&(!pagoTo||t.date<=pagoTo));
+    const dates=[...new Set(T.map(t=>t.date))].sort();
+    rows=people.filter(p=>p.active||T.some(t=>(t.resp||[]).includes(p.id))).map(p=>{
+      let dias=0,assumed=0;const share={},det=[];
+      for(const d of dates){const pd=personDay(T.filter(t=>t.date===d),p.id);if(!pd)continue;
+        dias+=pd.dias;if(pd.assumed)assumed++;for(const[b,v]of Object.entries(pd.share))share[b]=(share[b]||0)+v;det.push({d,pd})}
+      return {p,dias,assumed,share,det,adj:adjAll[key(p.id)]||{}};
+    });
+  };
+  const val=r=>{
+    const dias=r.adj.dias!==undefined&&r.adj.dias!==''?+r.adj.dias:r.dias;
+    const horas=r.adj.horas!==undefined&&r.adj.horas!==''?+r.adj.horas:dias*hj();
+    const rate=+r.p.rate||0,type=r.p.payType||'dia';
+    const base=type==='hora'?horas*rate:type==='mensual'?dias*rate/30:dias*rate;
+    const total=base+(+r.adj.bono||0)-(+r.adj.desc||0);
+    return {dias,horas,base,total};
+  };
+  const draw=()=>{
+    const n2=v=>Math.round(v*100)/100;
+    $('#ptit').textContent=`Pagos por trabajador · del ${pagoFrom} al ${pagoTo}`;
+    let tBase=0,tTot=0;
+    $('#ptab').innerHTML=`<tr><th>Trabajador</th><th>Forma de pago</th><th class="n">Valor</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Valor calculado</th><th class="n">+ Bonos / extras</th><th class="n">− Adelantos / descuentos</th><th class="n">Total a pagar</th></tr>`+
+      rows.map(r=>{const v=val(r);tBase+=v.base;tTot+=v.total;return `<tr data-p="${r.p.id}">
+        <td><b>${esc(r.p.name)}</b><br><span class="mut">${r.p.role}${r.assumed?` · ${r.assumed} día(s) sin jornada`:''}</span></td>
+        <td><select data-f="payType">${Object.entries(PAY_TYPES).map(([k,l])=>`<option value="${k}" ${(r.p.payType||'dia')===k?'selected':''}>${l}</option>`).join('')}</select></td>
+        <td class="n"><input type="number" step="0.01" min="0" data-f="rate" value="${r.p.rate??''}" placeholder="0,00" style="width:95px"></td>
+        <td class="n"><input type="number" step="0.5" min="0" data-a="dias" value="${r.adj.dias??''}" placeholder="${n2(r.dias)}" style="width:75px"></td>
+        <td class="n"><input type="number" step="0.5" min="0" data-a="horas" value="${r.adj.horas??''}" placeholder="${n2(v.dias*hj())}" style="width:75px"></td>
+        <td class="n">${money(v.base)}</td>
+        <td class="n"><input type="number" step="0.01" min="0" data-a="bono" value="${r.adj.bono??''}" placeholder="0" style="width:85px"></td>
+        <td class="n"><input type="number" step="0.01" min="0" data-a="desc" value="${r.adj.desc??''}" placeholder="0" style="width:85px"></td>
+        <td class="n"><b>${money(v.total)}</b></td></tr>`}).join('')+
+      `<tr><td colspan="5"><b>Totales</b></td><td class="n"><b>${money(tBase)}</b></td><td></td><td></td><td class="n"><b>${money(tTot)}</b></td></tr>`;
+    // reparto del valor calculado (sin bonos ni descuentos) según los días dedicados a cada negocio
+    const cb={},db={};
+    for(const r of rows){const v=val(r);if(!r.dias)continue;
+      for(const[b,d]of Object.entries(r.share)){cb[b]=(cb[b]||0)+v.base*d/r.dias;db[b]=(db[b]||0)+d}}
+    const bl=Object.keys(cb).sort((a,b)=>cb[b]-cb[a]);
+    $('#pbiz').innerHTML=bl.length?`<table><tr><th>Negocio</th><th class="n">Días-persona</th><th class="n">Costo mano de obra</th><th class="n">%</th></tr>${bl.map(b=>`<tr><td>${btag(b)}</td><td class="n">${n2(db[b])}</td><td class="n">${money(cb[b])}</td><td class="n">${tBase?Math.round(cb[b]/tBase*100):0} %</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="n"><b>${n2(Object.values(db).reduce((a,b)=>a+b,0))}</b></td><td class="n"><b>${money(Object.values(cb).reduce((a,b)=>a+b,0))}</b></td><td></td></tr></table>
+      <p class="mut" style="margin-bottom:0">Se reparte el valor calculado de cada persona según los días que dedicó a cada negocio. Bonos y descuentos no se reparten.</p>`
+      :'<div class="empty">Sin jornadas registradas en este periodo.</div>';
+    $('#pdet').innerHTML=rows.filter(r=>r.det.length).map(r=>`<details><summary><b>${esc(r.p.name)}</b> — ${fmtDias(r.dias)}</summary>
+      <table>${r.det.map(({d,pd})=>`<tr><td style="white-space:nowrap">${d}</td><td class="n" style="white-space:nowrap">${fmtDias(pd.dias)}${pd.assumed?' *':''}</td>
+        <td>${pd.tasks.map(t=>`${esc(t.title)} ${btag(t.biz)}${jtag(t.jornada)}`).join('<br>')}</td></tr>`).join('')}</table></details>`).join('')||'<div class="empty">Sin jornadas en este periodo.</div>';
+  };
+  const refresh=()=>{compute();draw()};
+  refresh();
+  ['p1','p2'].forEach(i=>$('#'+i).onchange=refresh);
+  $('#p3').onchange=e=>{localStorage.setItem('horasJornada',e.target.value||8);draw()};
+  $('#ptab').onchange=async e=>{
+    const tr=e.target.closest('[data-p]');if(!tr)return;const r=rows.find(x=>x.p.id===tr.dataset.p);
+    if(e.target.dataset.f){r.p[e.target.dataset.f]=e.target.dataset.f==='rate'?(e.target.value===''?'':+e.target.value):e.target.value;await dbPut('people',r.p)}
+    if(e.target.dataset.a){r.adj[e.target.dataset.a]=e.target.value;adjAll[key(r.p.id)]=r.adj;localStorage.setItem('pagoAdj',JSON.stringify(adjAll))}
+    draw();
+  };
+  $('#pprt').onclick=()=>window.print();
+  $('#pcsv').onclick=()=>{
+    const out=[['Trabajador','Rol','Forma de pago','Valor','Días','Horas','Valor calculado','Bonos','Descuentos','Total a pagar',...bizs.map(b=>'Días '+b.name)]];
+    rows.forEach(r=>{const v=val(r);out.push([r.p.name,r.p.role,PAY_TYPES[r.p.payType||'dia'],r.p.rate||0,v.dias,v.horas,v.base.toFixed(2),r.adj.bono||0,r.adj.desc||0,v.total.toFixed(2),...bizs.map(b=>(r.share[b.id]||0).toFixed(2))])});
+    const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob(out));a.download=`pagos-${pagoFrom}_${pagoTo}.csv`;a.click();
+  };
+}
+
+/* ---------- migración: el resumen del día pasa a ser general (no por negocio) ---------- */
+async function migrateDays(){
+  const all=await dbAll('days'),viejos=all.filter(d=>d.biz!==GEN);if(!viejos.length)return;
+  for(const d of viejos){
+    const id=dkey(GEN,d.date),g=(await dbGet('days',id))||{id,biz:GEN,date:d.date,summary:'',author:'',files:[],code:d.code};
+    const varios=all.filter(x=>x.date===d.date).length>1;
+    if(d.summary)g.summary=[g.summary,(varios?`[${bname(d.biz)}] `:'')+d.summary].filter(Boolean).join('\n');
+    g.author=g.author||d.author;g.code=g.code||d.code;
+    const usados=new Set((g.files||[]).map(f=>f.n));
+    g.files=[...(g.files||[]),...(d.files||[]).map(f=>usados.has(f.n)?{...f,n:undefined}:f)];
+    await dbPut('days',g);await dbDel('days',d.id);
+  }
+}
+
+/* ---------- VISTA: negocios ---------- */
+const BIZ_COLORS=['#1f5eff','#12805c','#c0392b','#b54708','#7a3fd1','#0e7490','#be185d','#4d7c0f'];
+const bizCode=name=>{
+  const base=(name.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(w=>w.length>1||/\d/.test(w)).map(w=>w[0]).join('')||'NEG').slice(0,3);
+  let c=base,i=2;while(bizs.some(b=>b.code===c)){c=base+i++}return c;
+};
+async function vNegocios(){
+  const [days,tasks,buys]=[await dbAll('days'),await dbAll('tasks'),await dbAll('purchases')];
+  const cnt=id=>[days.filter(x=>x.biz===id).length,tasks.filter(x=>x.biz===id).length,buys.filter(x=>x.biz===id).length];
+  $('#app').innerHTML=`<div class="card"><h2>Crear un negocio</h2>
+    <p class="mut">Los trabajadores son los mismos para todos los negocios: en cada actividad y cada compra eliges a qué negocio pertenece. Los reportes y la calculadora de pagos separan todo por negocio.</p>
+    <div class="row" style="align-items:end"><div><label>Nombre del negocio</label><input id="nn" placeholder="Ej: Hotel Montañita View"></div>
+    <div><label>Código corto (opcional)</label><input id="nc" maxlength="5" placeholder="Se sugiere solo"></div>
+    <div><label>Color</label><input type="color" id="ncol" value="${BIZ_COLORS[bizs.length%BIZ_COLORS.length]}" style="height:38px;padding:2px"></div>
+    <div><button class="b p" id="na">Crear negocio</button></div></div></div>
+    <div class="card"><h2>Mis negocios</h2>${bizs.map(b=>{const [d,t,c]=cnt(b.id);return `<div class="item" style="cursor:default;border-left:6px solid ${b.color}"><div class="top">
+      <span><b>${esc(b.name)}</b> ${b.code?`<span class="tag">código ${esc(b.code)}</span>`:''}${b.active?'':'<span class="tag warn">inactivo</span>'}
+      <br><span class="mut">${d} días · ${t} trabajos · ${c} compras</span></span>
+      <span><button class="b s" data-use="${b.id}">Ver su reporte</button> <button class="b s" data-edit="${b.id}">Editar</button> <button class="b s" data-tog="${b.id}">${b.active?'Desactivar':'Activar'}</button></span></div></div>`}).join('')}
+      <p class="mut">Los negocios inactivos no aparecen al registrar, pero su historial se conserva. El código corto se antepone a los códigos nuevos (ej. <b>MV-T-20261031-01</b>); no cambia los ya creados.</p></div>`;
+  $('#na').onclick=async()=>{const name=$('#nn').value.trim();if(!name)return alert('Escribe el nombre del negocio');
+    if(bizs.some(b=>b.name.toLowerCase()===name.toLowerCase()))return alert('Ya existe un negocio con ese nombre');
+    const b={id:uid(),name,code:($('#nc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''))||bizCode(name),color:$('#ncol').value,active:true};
+    await dbPut('businesses',b);setBiz(b.id);render()};
+  $('#app').onclick=async e=>{
+    const t=e.target.dataset;
+    if(t.use){repBiz=t.use;repGroup='negocio';view='reportes';render()}
+    if(t.tog){const b=bmap[t.tog];if(b.active&&bizs.filter(x=>x.active).length<2)return alert('Debe quedar al menos un negocio activo');
+      b.active=!b.active;await dbPut('businesses',b);render()}
+    if(t.edit){const b=bmap[t.edit];
+      const n=prompt('Nombre del negocio',b.name);if(n===null)return;
+      const c=prompt('Código corto (se antepone a los códigos nuevos; vacío = sin código)',b.code||'');if(c===null)return;
+      const col=prompt('Color (formato #rrggbb)',b.color);if(col===null)return;
+      if(n.trim())b.name=n.trim();b.code=c.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^#[0-9a-f]{6}$/i.test(col.trim()))b.color=col.trim();
+      await dbPut('businesses',b);render()}
+  };
+}
+
+/* ---------- VISTA: equipo ---------- */
+async function vEquipo(){
+  $('#app').innerHTML=`<div class="card"><h2>Agregar persona</h2><div class="row" style="align-items:end">
+    <div><label>Nombre</label><input id="pn"></div>
+    <div><label>Rol</label><select id="pr"><option>Trabajador</option><option>Socio</option></select></div>
+    <div><button class="b p" id="pa">Agregar</button></div></div></div>
+    <div class="card"><h2>Equipo</h2>${people.map(p=>`<div class="item" style="cursor:default"><div class="top">
+      <span><b>${esc(p.name)}</b> <span class="tag ${p.role==='Socio'?'socio':''}">${p.role}</span>${p.active?'':'<span class="tag warn">inactivo</span>'}</span>
+      <span><button class="b s" data-ren="${p.id}">Renombrar</button> <button class="b s" data-tog="${p.id}">${p.active?'Desactivar':'Activar'}</button></span></div></div>`).join('')}
+      <p class="mut">Los inactivos dejan de aparecer al asignar, pero su historial se conserva.</p></div>
+    <div class="card"><h2>Moneda y respaldo</h2><div class="row" style="align-items:end">
+      <div><label>Símbolo de moneda</label><input id="cur" value="${esc(cur())}" maxlength="6"></div>
+      <div><button class="b" id="bk">⬇ Descargar respaldo completo</button></div>
+      <div><label>Restaurar respaldo (.json)</label><input type="file" id="rs" accept=".json"></div></div>
+      <p class="mut">Los datos viven en este navegador. Descarga un respaldo con frecuencia (incluye fotos y PDFs).</p></div>`;
+  $('#pa').onclick=async()=>{const n=$('#pn').value.trim();if(!n)return;await dbPut('people',{id:uid(),name:n,role:$('#pr').value,active:true});render()};
+  $('#app').onclick=async e=>{
+    const t=e.target.dataset;
+    if(t.tog){const p=pmap[t.tog];p.active=!p.active;await dbPut('people',p);render()}
+    if(t.ren){const p=pmap[t.ren];const n=prompt('Nuevo nombre',p.name);if(n&&n.trim()){p.name=n.trim();await dbPut('people',p);render()}}
+  };
+  $('#cur').onchange=e=>localStorage.setItem('cur',e.target.value||'$');
+  $('#bk').onclick=backup;$('#rs').onchange=restore;
+}
+const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const d2b=async u=>(await fetch(u)).blob();
+async function backup(){
+  const out={v:2,pdfcfg:getCfg()};
+  for(const s of STORES){out[s]=await dbAll(s);
+    for(const r of out[s])if(r.files)r.files=await Promise.all(r.files.map(async f=>({...f,blob:await b2d(f.blob)})));}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+  a.download=`respaldo-bitacora-${today()}.json`;a.click();
+}
+async function restore(e){
+  const f=e.target.files[0];if(!f||!confirm('Esto reemplazará TODOS los datos actuales. ¿Continuar?'))return;
+  const d=JSON.parse(await f.text());
+  if(d.pdfcfg)setCfg(d.pdfcfg);
+  for(const s of STORES){await dbClear(s);
+    for(const r of d[s]||[]){if(r.files)r.files=await Promise.all(r.files.map(async x=>({...x,blob:await d2b(x.blob)})));
+      if(['days','tasks','purchases'].includes(s)&&!r.biz)r.biz=DEF_BIZ; // respaldos anteriores a los negocios
+      if(s==='days')r.id=dkey(r.biz,r.date);
+      await dbPut(s,r)}}
+  if(!(d.businesses||[]).length)await dbPut('businesses',defaultBiz());
+  alert('Respaldo restaurado');render();
+}
+
+/* ---------- selección de datos para reportes y PDF ---------- */
+function gather({days,tasks,buys},{from,to,person,kind,biz}){
+  const inR=d=>(!from||d>=from)&&(!to||d<=to),ib=r=>!biz||r.biz===biz;
+  const T=kind==='c'?[]:tasks.filter(t=>ib(t)&&inR(t.date)&&(!person||(t.resp||[]).includes(person)));
+  const B=kind==='t'?[]:buys.filter(b=>ib(b)&&inR(b.date)&&(!person||b.resp===person||b.auth===person));
+  // el resumen del día es general: solo crea un día propio cuando no se filtra por negocio ni persona
+  const D=(biz||person)?[]:days.filter(d=>inR(d.date)&&(d.summary||(d.files||[]).length));
+  const keys=[...new Set([...T.map(t=>t.date),...B.map(b=>b.date),...D.map(d=>d.date)])].sort();
+  return {T,B,keys,dm:Object.fromEntries(days.map(d=>[d.date,d]))};
+}
+// agrupa el reporte: 'dia' (todo junto por fecha), 'negocio' (una sección por negocio) o 'persona' (una por trabajador)
+function sections(data,o,list){
+  const grp=o.group||(o.biz?'negocio':'dia');
+  if(grp==='persona'){
+    const pl=o.person?people.filter(p=>p.id===o.person):people;
+    return pl.map(p=>({b:{name:`${p.name} (${p.role})`,color:'#475467'},pid:p.id,...gather(data,{...o,person:p.id}),dm:{}})).filter(s=>s.keys.length);
+  }
+  if(grp==='negocio'){
+    const bl=list||(o.biz?bizs.filter(b=>b.id===o.biz):bizs);
+    return bl.map(b=>({b,...gather(data,{...o,biz:b.id})})).filter(s=>s.keys.length);
+  }
+  const g=gather(data,o);return g.keys.length?[{b:null,...g}]:[];
+}
+
+/* ---------- diseño del PDF (configuración) ---------- */
+const CFG_DEF={company:'',tagline:'',title:'',logo:'',logoPos:'left',logoH:18,headerStyle:'band',primary:'#1f5eff',text:'#1d2433',
+  font:'helvetica',paper:'a4',orient:'portrait',photoSize:56,showSummary:true,showEvidence:true,showAmounts:true,showTotals:true,
+  pageNums:true,footer:'',signatures:false,sigLabels:'Elaborado por, Revisado por, Aprobado (Socio)'};
+const getCfg=()=>{try{return {...CFG_DEF,...JSON.parse(localStorage.getItem('pdfcfg')||'{}')}}catch(e){return {...CFG_DEF}}};
+const setCfg=c=>localStorage.setItem('pdfcfg',JSON.stringify(c));
+function sampleData(){
+  const a=people[0]?.id||'',b=people[1]?.id||a,t=today();
+  return {days:[{biz:GEN,date:t,summary:'Resumen de ejemplo: se avanzó con la instalación, se recibió material y se coordinó con el equipo para mañana.',author:a,files:[]}],
+    tasks:[{id:'s1',biz:'s',date:t,title:'Trabajo de ejemplo',desc:'Descripción del trabajo realizado durante el día.',status:'Completada',resp:[a,b],files:[]}],
+    buys:[{id:'s2',biz:'s',date:t,supplier:'Proveedor de ejemplo',invoice:'0001',desc:'Materiales varios',amount:125.5,category:'Materiales',pay:'Efectivo',resp:a,auth:b,files:[]}]};
+}
+async function vPdfDiseno(){
+  let c=getCfg();
+  const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const chk=(id,l,v)=>`<label class="chkl"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
+  $('#app').innerHTML=`<div class="card"><h2>Personalizar el PDF <span class="mut" style="font-weight:400">Los cambios aplican a todos los PDF</span></h2>
+    <div class="row"><div><label>Nombre de la empresa</label><input id="c_company" value="${esc(c.company)}"></div>
+    <div><label>Lema / subtítulo</label><input id="c_tagline" value="${esc(c.tagline)}"></div>
+    <div><label>Título del documento (vacío = automático)</label><input id="c_title" value="${esc(c.title)}" placeholder="Bitácora de trabajos y compras"></div></div>
+    <div class="row"><div><label>Logo (PNG o JPG)</label><input type="file" id="c_logofile" accept="image/*">
+      <div id="c_logoprev" style="margin-top:6px"></div></div>
+    <div><label>Posición del logo</label>${sel('c_logoPos',[['left','Izquierda'],['center','Centro'],['right','Derecha']],c.logoPos)}</div>
+    <div><label>Alto del logo: <span id="c_logoHv">${c.logoH}</span> mm</label><input type="range" id="c_logoH" min="8" max="35" value="${c.logoH}"></div></div>
+    <div class="row"><div><label>Estilo de encabezado</label>${sel('c_headerStyle',[['band','Banda de color'],['line','Línea de color'],['none','Sin decoración']],c.headerStyle)}</div>
+    <div><label>Color principal</label><input type="color" id="c_primary" value="${c.primary}" style="height:38px;padding:2px"></div>
+    <div><label>Color del texto</label><input type="color" id="c_text" value="${c.text}" style="height:38px;padding:2px"></div></div>
+    <div class="row"><div><label>Tipo de letra</label>${sel('c_font',[['helvetica','Sans (Helvetica)'],['times','Serif (Times)'],['courier','Monoespaciada (Courier)']],c.font)}</div>
+    <div><label>Tamaño de papel</label>${sel('c_paper',[['a4','A4'],['letter','Carta']],c.paper)}</div>
+    <div><label>Orientación</label>${sel('c_orient',[['portrait','Vertical'],['landscape','Horizontal']],c.orient)}</div>
+    <div><label>Tamaño de fotos</label>${sel('c_photoSize',[['36','Pequeñas'],['56','Medianas'],['80','Grandes']],String(c.photoSize))}</div></div>
+    <div class="row"><div><label>Texto al pie de página</label><input id="c_footer" value="${esc(c.footer)}" placeholder="Ej: Documento interno - Confidencial"></div>
+    <div><label>Etiquetas de firmas (separadas por coma, máx. 4)</label><input id="c_sigLabels" value="${esc(c.sigLabels)}"></div></div>
+    <div class="chk" style="margin-bottom:14px">${chk('c_showSummary','Resumen del día',c.showSummary)}${chk('c_showEvidence','Fotos de evidencia',c.showEvidence)}
+      ${chk('c_showAmounts','Mostrar montos',c.showAmounts)}${chk('c_showTotals','Totales al inicio',c.showTotals)}${chk('c_pageNums','Numeración de páginas',c.pageNums)}${chk('c_signatures','Líneas de firma al final',c.signatures)}</div>
+    <div class="bar" style="margin:0"><button class="b d" id="c_reset">Restablecer</button><span class="grow"></span><span class="mut" id="c_msg"></span>
+      <button class="b" id="c_prev">👁 Vista previa</button><button class="b p" id="c_save">Guardar diseño</button></div></div>
+    <div class="card" id="c_pv" style="display:none"><h2>Vista previa (con datos de ejemplo)</h2>
+      <iframe id="c_frame" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe></div>`;
+  const readForm=()=>{const g=i=>$('#c_'+i);
+    return {...c,company:g('company').value.trim(),tagline:g('tagline').value.trim(),title:g('title').value.trim(),logoPos:g('logoPos').value,
+      logoH:+g('logoH').value,headerStyle:g('headerStyle').value,primary:g('primary').value,text:g('text').value,font:g('font').value,
+      paper:g('paper').value,orient:g('orient').value,photoSize:+g('photoSize').value,footer:g('footer').value.trim(),sigLabels:g('sigLabels').value,
+      showSummary:g('showSummary').checked,showEvidence:g('showEvidence').checked,showAmounts:g('showAmounts').checked,showTotals:g('showTotals').checked,
+      pageNums:g('pageNums').checked,signatures:g('signatures').checked}};
+  const logoPrev=()=>{$('#c_logoprev').innerHTML=c.logo?`<img src="${c.logo}" style="max-height:50px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px"> <button class="b s d" id="c_rmlogo">Quitar</button>`:'<span class="mut">Sin logo</span>';
+    if($('#c_rmlogo'))$('#c_rmlogo').onclick=()=>{c.logo='';logoPrev()}};
+  logoPrev();
+  $('#c_logoH').oninput=e=>$('#c_logoHv').textContent=e.target.value;
+  $('#c_logofile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    const bmp=await createImageBitmap(f),k=Math.min(1,500/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement('canvas');cv.width=bmp.width*k;cv.height=bmp.height*k;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+    c.logo=cv.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',.9);logoPrev()};
+  $('#c_save').onclick=()=>{c=readForm();setCfg(c);$('#c_msg').textContent='✔ Diseño guardado';setTimeout(()=>$('#c_msg')&&($('#c_msg').textContent=''),2500)};
+  $('#c_reset').onclick=()=>{if(confirm('¿Restablecer el diseño original?')){localStorage.removeItem('pdfcfg');vPdfDiseno()}};
+  $('#c_prev').onclick=async e=>{const b=e.target;b.disabled=true;
+    try{const r=await buildPdf({from:today(),to:today(),person:'',kind:'todo',cfg:readForm(),sample:true});
+      $('#c_pv').style.display='';$('#c_frame').src=URL.createObjectURL(r.blob);$('#c_pv').scrollIntoView({behavior:'smooth'})}
+    catch(err){alert('Error en la vista previa: '+err.message)}b.disabled=false};
+}
+
+/* ---------- sincronización con Google Drive (carpeta de Drive para escritorio) ---------- */
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)};
+const getDriveHandle=async(k='drive')=>req((await st('meta')).get(k));
+const setDriveHandle=async(h,k='drive')=>req((await st('meta','readwrite')).put(h,k));
+async function driveReady(ask,h){
+  h=h||await getDriveHandle();if(!h)return null;
+  let p=await h.queryPermission({mode:'readwrite'});
+  if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});
+  return p==='granted'?h:null;
+}
+async function wr(root,path,blob,skipSame){
+  let d=root;for(const s of path.slice(0,-1))d=await d.getDirectoryHandle(s,{create:true});
+  const name=path[path.length-1];
+  if(skipSame){try{const f=await(await d.getFileHandle(name)).getFile();if(f.size===blob.size)return}catch(e){}}
+  const w=await(await d.getFileHandle(name,{create:true})).createWritable();await w.write(blob);await w.close();
+}
+const csvBlob=rows=>new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'});
+async function syncDates(root,dates,log=()=>{}){
+  await ensureCodes();await loadPeople();
+  const daysA=await dbAll('days'),tasksA=await dbAll('tasks'),buysA=await dbAll('purchases');
+  let n=0;
+  // carpeta general: bitácora completa del día (todos los negocios) y evidencias del resumen
+  const G='General (todos los negocios)';
+  for(const date of dates){
+    const d=daysA.find(x=>x.date===date),any=d||tasksA.some(t=>t.date===date)||buysA.some(b=>b.date===date);
+    if(!any)continue;
+    if(d)for(const f of d.files||[]){await wr(root,[G,'Evidencias',evName(d,f)],f.blob,true);n++}
+    const r=await buildPdf({from:date,to:date,person:'',kind:'todo',group:'dia'});await wr(root,[G,'Bitacoras',date,`Bitacora_${date}.pdf`],r.blob);
+  }
+  if(daysA.length)await wr(root,[G,'resumenes_diarios.csv'],csvBlob([['Código','Fecha','Resumen','Registrado por'],
+    ...daysA.sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[d.code,d.date,d.summary,d.author?pname(d.author):''])]));
+  for(const biz of bizs){ // cada negocio tiene su propia carpeta
+    const tasks=tasksA.filter(x=>x.biz===biz.id),buys=buysA.filter(x=>x.biz===biz.id);
+    if(!tasks.length&&!buys.length)continue;
+    const R=fnSafe(biz.name)||biz.id;
+    for(const date of dates){
+      const T=tasks.filter(t=>t.date===date),B=buys.filter(b=>b.date===date);
+      if(!T.length&&!B.length)continue;
+      for(const rec of [...T,...B])
+        for(const f of rec.files||[]){await wr(root,[R,'Evidencias',evName(rec,f)],f.blob,true);n++}
+      const r=await buildPdf({from:date,to:date,person:'',kind:'todo',biz:biz.id,group:'negocio'});await wr(root,[R,'Bitacoras',date,`Bitacora_${date}.pdf`],r.blob);
+      if(B.length){const c=await buildPdf({from:date,to:date,person:'',kind:'c',biz:biz.id,group:'negocio'});await wr(root,[R,'Compras',date,`Compras_${date}.pdf`],c.blob)}
+      log(`✔ ${biz.name} · ${date}`);
+    }
+    // índices (siempre completos) para buscar por código
+    const ev=[['Código evidencia','Archivo en Drive','Registro','Tipo','Fecha']];
+    const add=(rec,tipo)=>(rec.files||[]).forEach(f=>ev.push([fcode(rec,f),evName(rec,f),rec.code,tipo,rec.date]));
+    tasks.forEach(t=>add(t,'Trabajo'));buys.forEach(b=>add(b,'Compra'));
+    await wr(root,[R,'Evidencias','indice_evidencias.csv'],csvBlob(ev));
+    await wr(root,[R,'Bitacoras','registro_trabajos.csv'],csvBlob([['Código','Fecha','Trabajo','Descripción','Responsables','Jornada','Estado','Evidencias'],
+      ...tasks.sort((a,b)=>a.code.localeCompare(b.code)).map(t=>[t.code,t.date,t.title,t.desc,(t.resp||[]).map(pname).join('; '),JL[t.jornada||''],t.status,(t.files||[]).map(f=>fcode(t,f)).join('; ')])]));
+    await wr(root,[R,'Compras','registro_compras.csv'],csvBlob([['Código','Fecha','Proveedor','Descripción','Monto','Categoría','Pago','Factura','Responsable','Autorizó','Evidencias'],
+      ...buys.sort((a,b)=>a.code.localeCompare(b.code)).map(b=>[b.code,b.date,b.supplier,b.desc,b.amount,b.category,b.pay,b.invoice,pname(b.resp),b.auth?pname(b.auth):'',(b.files||[]).map(f=>fcode(b,f)).join('; ')])]));
+  }
+  return n;
+}
+let syncChain=Promise.resolve();
+function autoSync(...dates){
+  const dr=localStorage.getItem('autosync')==='1',ob=localStorage.getItem('autoobs')==='1';
+  if(!dr&&!ob)return;
+  const ds=[...new Set(dates.filter(Boolean))];
+  syncChain=syncChain.then(async()=>{
+    if(dr){const h=await driveReady(true);
+      if(h){await syncDates(h,ds);toast('☁ Guardado en Drive: '+ds[0])}else toast('☁ Drive: falta dar permiso a la carpeta (pestaña Google Drive)')}
+    if(ob){const h=await driveReady(true,await getDriveHandle('obsidian'));
+      if(h){await syncObsidian(h,ds);toast('🧠 Guardado en Obsidian: '+ds[0])}else toast('🧠 Obsidian: falta dar permiso a la carpeta (pestaña Google Drive)')}
+  }).catch(e=>toast('Error al sincronizar: '+e.message));
+}
+
+/* ---------- Obsidian: notas enlazadas a la "Red de conocimiento general" ---------- */
+const OB='60 Bitácora Administrativa';
+const fnSafe=s=>String(s).replace(/[\\/:*?"<>|#^\[\]]+/g,' ').replace(/\s+/g,' ').trim();
+const alias=s=>String(s).replace(/[|\[\]\r\n]+/g,' ').trim();
+const yq=s=>JSON.stringify(String(s??''));
+const wtxt=(root,path,text)=>wr(root,path,new Blob([text],{type:'text/markdown'}));
+async function readTxt(root,path){
+  try{let d=root;for(const s of path.slice(0,-1))d=await d.getDirectoryHandle(s);return await(await(await d.getFileHandle(path[path.length-1])).getFile()).text()}catch(e){return null}
+}
+async function patchBlock(root,path,key,body){ // inserta/actualiza un bloque marcado dentro de una nota existente
+  const t=await readTxt(root,path);if(t==null)return;
+  const a=`<!-- ${key}:start -->`,b=`<!-- ${key}:end -->`,blk=`${a}\n${body}\n${b}`;
+  const re=new RegExp(a+'[\\s\\S]*?'+b);
+  await wtxt(root,path,re.test(t)?t.replace(re,()=>blk):t.replace(/\s*$/,'')+'\n\n'+blk+'\n');
+}
+async function syncObsidian(root,dates,log=()=>{}){
+  await ensureCodes();await loadPeople();
+  const daysA=await dbAll('days'),tasksA=await dbAll('tasks'),buysA=await dbAll('purchases');
+  const L=(p,t)=>`[[${OB}/${p}${t?'|'+alias(t):''}]]`;
+  const pl=id=>pmap[id]?L('Equipo/'+fnSafe(pmap[id].name),pmap[id].name):'(eliminado)';
+  const hubL=L('Bitácora Administrativa');
+  const stats=[];
+  for(const biz of bizs){ // una carpeta y un índice por negocio dentro de la bóveda
+    const days=daysA,tasks=tasksA.filter(x=>x.biz===biz.id),buys=buysA.filter(x=>x.biz===biz.id); // el resumen del día es general
+    if(!tasks.length&&!buys.length)continue;
+    const bn=fnSafe(biz.name)||biz.id,BR=[OB,bn];
+    const idxName=`${bn} - Índice`,idxL=L(`${bn}/${idxName}`,biz.name);
+    const embeds=rec=>(rec.files||[]).map(f=>`![[${OB}/${bn}/Evidencias/${evName(rec,f)}]]`).join('\n');
+    const tLink=t=>L(`${bn}/Trabajos/${t.code}`,t.title),bLink=b=>L(`${bn}/Compras/${b.code}`,b.supplier+' - '+money(b.amount));
+    for(const date of dates){
+      const d=days.find(x=>x.date===date),T=tasks.filter(t=>t.date===date),B=buys.filter(b=>b.date===date);
+      if(!T.length&&!B.length)continue;
+      for(const rec of [d,...T,...B].filter(Boolean))
+        for(const f of rec.files||[])await wr(root,[...BR,'Evidencias',evName(rec,f)],f.blob,true);
+      const pdf=await buildPdf({from:date,to:date,person:'',kind:'todo',biz:biz.id});
+      await wr(root,[...BR,'Bitácoras','PDF',`Bitacora_${date}.pdf`],pdf.blob);
+      for(const t of T)await wtxt(root,[...BR,'Trabajos',t.code+'.md'],
+`---
+tags: [bitacora-administrativa, trabajo]
+type: trabajo
+negocio: ${yq(biz.name)}
+codigo: ${t.code}
+fecha: ${t.date}
+estado: ${yq(t.status)}
+responsables: [${(t.resp||[]).map(id=>yq(pname(id))).join(', ')}]
+aliases: [${yq(t.title)}]
+---
+
+# ${t.title}
+
+Negocio: ${idxL} · Bitácora: ${L(`${bn}/Bitácoras/${date}`,date)} · Estado: **${t.status}** · Código: \`${t.code}\`
+Responsables: ${(t.resp||[]).map(pl).join(', ')||'sin asignar'}
+Área: [[10 Áreas/Administración]]
+
+${t.desc||''}
+${(t.files||[]).length?'\n## Evidencias\n\n'+embeds(t)+'\n':''}`);
+      for(const b of B)await wtxt(root,[...BR,'Compras',b.code+'.md'],
+`---
+tags: [bitacora-administrativa, compra]
+type: compra
+negocio: ${yq(biz.name)}
+codigo: ${b.code}
+fecha: ${b.date}
+proveedor: ${yq(b.supplier)}
+monto: ${Number(b.amount)||0}
+categoria: ${yq(b.category)}
+pago: ${yq(b.pay)}
+factura: ${yq(b.invoice)}
+responsable: ${yq(pname(b.resp))}
+autorizo: ${yq(b.auth?pname(b.auth):'')}
+aliases: [${yq(b.supplier+' '+b.code)}]
+---
+
+# Compra ${b.code} - ${b.supplier}
+
+Negocio: ${idxL} · Bitácora: ${L(`${bn}/Bitácoras/${date}`,date)} · Monto: **${money(b.amount)}** · ${b.category} · ${b.pay}${b.invoice?' · Factura '+b.invoice:''}
+Compró: ${pl(b.resp)}${b.auth?' · Autorizó: '+pl(b.auth):''}
+Área: [[10 Áreas/Administración]] · [[10 Áreas/Contabilidad y reservas]]
+
+${b.desc||''}
+${(b.files||[]).length?'\n## Evidencias\n\n'+embeds(b)+'\n':''}`);
+      await wtxt(root,[...BR,'Bitácoras',date+'.md'],
+`---
+tags: [bitacora-administrativa, bitacora-diaria]
+type: bitacora-dia
+negocio: ${yq(biz.name)}
+fecha: ${date}
+codigo: ${d?.code||'D-'+date.replaceAll('-','')}
+registrado_por: ${yq(d?.author?pname(d.author):'')}
+trabajos: ${T.length}
+compras: ${B.length}
+total_compras: ${B.reduce((s,b)=>s+(Number(b.amount)||0),0)}
+---
+
+# Bitácora ${date} - ${biz.name}
+
+${fmtDate(date)} · Negocio: ${idxL} · Índice general: ${hubL} · Área: [[10 Áreas/Administración]]
+PDF del día: [[${OB}/${bn}/Bitácoras/PDF/Bitacora_${date}.pdf]]
+
+## Resumen general${d?.author?' (registró '+pname(d.author)+')':''}
+
+${d?.summary||'_Sin resumen._'}
+${d&&(d.files||[]).length?'\n'+embeds(d)+'\n':''}
+## Trabajos
+
+${T.map(t=>`- ${tLink(t)} — ${t.status} — ${(t.resp||[]).map(pl).join(', ')||'sin asignar'}`).join('\n')||'_Ninguno._'}
+
+## Compras
+
+${B.map(b=>`- ${bLink(b)} — ${b.category} — compró ${pl(b.resp)}`).join('\n')||'_Ninguna._'}
+`);
+      log(`✔ ${biz.name} · ${date}`);
+    }
+    // índice del negocio (siempre completo)
+    const allDates=[...new Set([...tasks.map(t=>t.date),...buys.map(b=>b.date)])].sort().reverse();
+    const tot=buys.reduce((s,b)=>s+(Number(b.amount)||0),0);
+    stats.push({biz,bn,idxName,days:allDates.length,tasks:tasks.length,buys:buys.length,tot});
+    await wtxt(root,[...BR,idxName+'.md'],
+`---
+tags: [bitacora-administrativa, indice, negocio]
+type: indice-negocio
+negocio: ${yq(biz.name)}
+---
+
+# ${biz.name} - Bitácora
+
+Índice general: ${hubL} · Áreas: [[10 Áreas/Administración]] · [[10 Áreas/Contabilidad y reservas]]
+
+**${allDates.length}** días · **${tasks.length}** trabajos · **${buys.length}** compras · total compras **${money(tot)}**
+
+## Días
+
+${allDates.map(dt=>`- ${L(`${bn}/Bitácoras/${dt}`,dt)} — ${tasks.filter(t=>t.date===dt).length} trabajos, ${buys.filter(b=>b.date===dt).length} compras`).join('\n')}
+`);
+  }
+  // notas de personas (trabajan para varios negocios) e índice general
+  const ref=(r,kind)=>{const bn=fnSafe(bmap[r.biz]?.name||'')||r.biz;return `${r.date} ${kind==='t'?L(`${bn}/Trabajos/${r.code}`,r.title):L(`${bn}/Compras/${r.code}`,r.supplier+' - '+money(r.amount))} · ${bname(r.biz)}`};
+  for(const p of people)await wtxt(root,[OB,'Equipo',fnSafe(p.name)+'.md'],
+`---
+tags: [bitacora-administrativa, persona]
+type: persona
+rol: ${yq(p.role)}
+---
+
+# ${p.name}
+
+Rol: **${p.role}** · Índice: ${hubL}
+
+## Trabajos asignados
+
+${tasksA.filter(t=>(t.resp||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`- ${ref(t,'t')} — ${t.status}`).join('\n')||'_Ninguno._'}
+
+## Compras realizadas
+
+${buysA.filter(b=>b.resp===p.id).sort((a,b)=>b.date.localeCompare(a.date)).map(b=>`- ${ref(b,'c')}`).join('\n')||'_Ninguna._'}
+
+## Compras autorizadas
+
+${buysA.filter(b=>b.auth===p.id).sort((a,b)=>b.date.localeCompare(a.date)).map(b=>`- ${ref(b,'c')}`).join('\n')||'_Ninguna._'}
+`);
+  const totAll=buysA.reduce((s,b)=>s+(Number(b.amount)||0),0);
+  await wtxt(root,[OB,'Bitácora Administrativa.md'],
+`---
+tags: [bitacora-administrativa, indice]
+type: indice
+---
+
+# Bitácora Administrativa
+
+Registro diario de trabajos y compras por negocio, con responsables y evidencias. Generado por la app de bitácora; se actualiza en cada sincronización.
+Parte de la red: [[00 Inicio/Inicio]] · [[10 Áreas/Administración]] · [[10 Áreas/Contabilidad y reservas]]
+
+**${stats.length}** negocios · **${tasksA.length}** trabajos · **${buysA.length}** compras · total compras **${money(totAll)}**
+
+## Negocios
+
+${stats.map(s=>`- ${L(`${s.bn}/${s.idxName}`,s.biz.name)} — ${s.days} días, ${s.tasks} trabajos, ${s.buys} compras, ${money(s.tot)}`).join('\n')||'_Aún sin registros._'}
+
+## Equipo
+
+${people.map(p=>`- ${pl(p.id)} (${p.role})`).join('\n')}
+`);
+  const lista=stats.map(s=>`- ${L(`${s.bn}/${s.idxName}`,s.biz.name)} — ${s.days} días, ${s.tasks} trabajos, ${s.buys} compras`).join('\n');
+  await patchBlock(root,['10 Áreas','Administración.md'],'bitacora-admin',`## Bitácora administrativa\n\n- ${hubL} — registro por negocio:\n${lista.replace(/^/gm,'  ')}`);
+  await patchBlock(root,['00 Inicio','Inicio.md'],'bitacora-admin',`## Bitácora administrativa\n\n- ${hubL} — trabajos y compras diarios por negocio, con responsables y evidencias.`);
+}
+async function vDrive(){
+  const ok=!!window.showDirectoryPicker;const h=await getDriveHandle();
+  const perm=h?await h.queryPermission({mode:'readwrite'}):'';
+  $('#app').innerHTML=`<div class="card"><h2>Guardar automáticamente en Google Drive</h2>
+    ${ok?'':'<p class="tag warn">Tu navegador no permite esto. Usa Google Chrome o Microsoft Edge en computadora.</p>'}
+    <p class="mut">Se usa la carpeta sincronizada de <b>Google Drive para escritorio</b>: la app escribe los archivos en una carpeta de tu computadora y Drive los sube a la nube solo.
+    Instálalo desde <b>google.com/drive/download</b> y crea, dentro de “Mi unidad”, una carpeta (por ejemplo <b>Bitacora Administrativa</b>).</p>
+    <div class="row" style="align-items:end"><div><label>Carpeta elegida</label><input readonly value="${h?esc(h.name)+(perm==='granted'?' (con permiso)':' (falta permiso)'):'— ninguna —'}"></div>
+    <div><button class="b p" id="dChoose" ${ok?'':'disabled'}>Elegir carpeta de Drive</button></div>
+    ${h&&perm!=='granted'?'<div><button class="b" id="dPerm">Dar permiso</button></div>':''}</div>
+    <div class="chk" style="margin:10px 0"><label class="chkl"><input type="checkbox" id="dAuto" ${localStorage.getItem('autosync')==='1'?'checked':''}> Guardar en Drive automáticamente cada vez que registre algo</label></div>
+    <div class="bar" style="margin:0"><button class="b p" id="dAll" ${h?'':'disabled'}>☁ Sincronizar todo ahora</button>
+      <input type="date" id="dDate" value="${today()}" style="width:auto"><button class="b" id="dOne" ${h?'':'disabled'}>Sincronizar solo esta fecha</button></div>
+    <pre id="dLog" class="mut" style="white-space:pre-wrap;margin:12px 0 0"></pre></div>
+    <div class="card"><h2>Cómo queda organizado</h2><pre style="margin:0;white-space:pre-wrap;font-size:13px">📁 ${h?esc(h.name):'Bitacora Administrativa'}
+ └─ 📁 Nombre del negocio      (una carpeta por cada negocio)
+     ├─ 📁 Bitacoras
+     │   ├─ 📁 2026-10-02  →  Bitacora_2026-10-02.pdf
+     │   ├─ resumenes_diarios.csv
+     │   └─ registro_trabajos.csv
+     ├─ 📁 Compras
+     │   ├─ 📁 2026-10-02  →  Compras_2026-10-02.pdf
+     │   └─ registro_compras.csv
+     └─ 📁 Evidencias   (fotos y PDFs, con su código)
+         ├─ T-20261002-01-E01_tablero.jpg
+         ├─ C-20261002-01-E01_factura.jpg
+         ├─ D-20261002-E01_obra.jpg
+         └─ indice_evidencias.csv</pre>
+    <p class="mut">Códigos: <b>T</b> = trabajo, <b>C</b> = compra, <b>D</b> = resumen del día, seguido de la fecha y el número. Cada foto lleva el código de su registro + <b>E</b>nn.
+    El mismo código aparece en la app y bajo cada foto de los PDF. Lo eliminado en la app no se borra de Drive.</p></div>`;
+  const oh=await getDriveHandle('obsidian'),operm=oh?await oh.queryPermission({mode:'readwrite'}):'';
+  $('#app').insertAdjacentHTML('beforeend',`<div class="card"><h2>🧠 Conectar con Obsidian (Red de conocimiento general)</h2>
+    <p class="mut">Crea y actualiza notas en tu bóveda de Obsidian, enlazadas con las áreas <b>Administración</b> y <b>Contabilidad y reservas</b> y con la pantalla de <b>Inicio</b>.
+    Elige la carpeta raíz de la bóveda (la que contiene <b>.obsidian</b>), por ejemplo <b>Red de conocimiento general</b>.</p>
+    <div class="row" style="align-items:end"><div><label>Bóveda elegida</label><input readonly value="${oh?esc(oh.name)+(operm==='granted'?' (con permiso)':' (falta permiso)'):'— ninguna —'}"></div>
+    <div><button class="b p" id="oChoose" ${ok?'':'disabled'}>Elegir bóveda de Obsidian</button></div>
+    ${oh&&operm!=='granted'?'<div><button class="b" id="oPerm">Dar permiso</button></div>':''}</div>
+    <div class="chk" style="margin:10px 0"><label class="chkl"><input type="checkbox" id="oAuto" ${localStorage.getItem('autoobs')==='1'?'checked':''}> Actualizar Obsidian automáticamente cada vez que registre algo</label></div>
+    <div class="bar" style="margin:0"><button class="b p" id="oAll" ${oh?'':'disabled'}>🧠 Enviar todo a Obsidian ahora</button></div>
+    <pre id="oLog" class="mut" style="white-space:pre-wrap;margin:12px 0 0"></pre>
+    <p class="mut" style="margin-bottom:0">Se crea la carpeta <b>${OB}</b> con: <b>Bitácora Administrativa</b> (índice), <b>Bitácoras</b> (una nota por día + PDF), <b>Trabajos</b>, <b>Compras</b>, <b>Equipo</b> (una nota por persona con sus tareas y compras) y <b>Evidencias</b> (fotos y PDFs con su código, que se ven dentro de las notas).
+    Además se agrega un bloque de enlace marcado al final de <b>10 Áreas/Administración</b> y <b>00 Inicio/Inicio</b>; el resto de tus notas no se modifica.</p></div>`);
+  $('#oChoose').onclick=async()=>{try{
+    const nh=await showDirectoryPicker({mode:'readwrite',id:'bitacora-obsidian'});
+    try{await nh.getDirectoryHandle('.obsidian')}catch(e){return alert('Esa carpeta no parece ser una bóveda de Obsidian (no contiene .obsidian). Elige la carpeta raíz de la bóveda.')}
+    await setDriveHandle(nh,'obsidian');vDrive()}catch(e){if(e.name!=='AbortError')alert(e.message)}};
+  if($('#oPerm'))$('#oPerm').onclick=async()=>{await driveReady(true,oh);vDrive()};
+  $('#oAuto').onchange=e=>localStorage.setItem('autoobs',e.target.checked?'1':'0');
+  $('#oAll').onclick=async e=>{const r=await driveReady(true,oh);if(!r)return alert('Falta dar permiso a la carpeta');
+    const b=e.target;b.disabled=true;$('#oLog').textContent='Enviando…\n';
+    try{const ds=new Set();for(const s of ['days','tasks','purchases'])(await dbAll(s)).forEach(x=>ds.add(x.date));
+      await syncObsidian(r,[...ds].sort(),m=>$('#oLog').textContent+=m+'\n');$('#oLog').textContent+=`Listo: ${ds.size} día(s) enviados a Obsidian.\n`}
+    catch(err){$('#oLog').textContent+='Error: '+err.message+'\n'}b.disabled=false};
+  const log=m=>$('#dLog').textContent+=m+'\n';
+  $('#dChoose').onclick=async()=>{try{const nh=await showDirectoryPicker({mode:'readwrite',id:'bitacora-drive'});await setDriveHandle(nh);vDrive()}catch(e){if(e.name!=='AbortError')alert(e.message)}};
+  if($('#dPerm'))$('#dPerm').onclick=async()=>{await driveReady(true);vDrive()};
+  $('#dAuto').onchange=e=>localStorage.setItem('autosync',e.target.checked?'1':'0');
+  const run=async(dates,btn)=>{const r=await driveReady(true);if(!r)return alert('Falta dar permiso a la carpeta');
+    btn.disabled=true;$('#dLog').textContent='Sincronizando…\n';
+    try{const n=await syncDates(r,dates,log);log(`Listo: ${dates.length} fecha(s), ${n} archivo(s) de evidencia.`)}catch(e){log('Error: '+e.message)}btn.disabled=false};
+  $('#dAll').onclick=async e=>{const ds=new Set();for(const s of ['days','tasks','purchases'])(await dbAll(s)).forEach(r=>ds.add(r.date));await run([...ds].sort(),e.target)};
+  $('#dOne').onclick=e=>run([$('#dDate').value],e.target);
+}
+
+/* ---------- exportar a PDF ---------- */
+const canShareFiles=()=>!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.pdf',{type:'application/pdf'})]}));
+const imgSize=u=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=u});
+async function buildPdf(o){
+  if(!o.sample)await ensureCodes();
+  await loadPeople();
+  const data=o.sample?sampleData():{days:await dbAll('days'),tasks:await dbAll('tasks'),buys:await dbAll('purchases')};
+  if(o.sample)o={...o,group:'negocio'};
+  const grp=o.group||(o.biz?'negocio':'dia');
+  const secs=sections(data,o,o.sample?[{id:'s',name:'Negocio de ejemplo',color:'#1f5eff'}]:null);
+  const uniq=a=>[...new Map(a.map(x=>[x.id,x])).values()];
+  const T=uniq(secs.flatMap(s=>s.T)),B=uniq(secs.flatMap(s=>s.B));
+  const cfg=o.cfg||getCfg();
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)||0);
+  const TX=rgb(cfg.text),PR=rgb(cfg.primary),MU=[110,118,135];
+  const $m=v=>cfg.showAmounts?money(v):'---';
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:cfg.paper,orientation:cfg.orient});
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const M=15,CW=W-2*M;let y=M;
+  const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
+  const txt=(s,size=10,style='normal',color=TX,gap=1.5,indent=0)=>{
+    doc.setFont(cfg.font,style);doc.setFontSize(size);doc.setTextColor(...color);
+    const lh=size*0.3528*1.3;
+    for(const l of doc.splitTextToSize(String(s||''),CW-indent)){need(lh);doc.text(l,M+indent,y+lh*0.8);y+=lh}
+    y+=gap;
+  };
+  const rule=()=>{need(3);doc.setDrawColor(200);doc.line(M,y,M+CW,y);y+=3};
+  const evidence=async(files,rec)=>{
+    if(!files||!files.length||!cfg.showEvidence)return;
+    const imgs=files.filter(f=>f.type.startsWith('image/')),pdfs=files.filter(f=>!f.type.startsWith('image/'));
+    let x=M,rowH=0;
+    for(const f of imgs){
+      const u=await b2d(f.blob),sz=await imgSize(u);if(!sz)continue;
+      const k=Math.min(cfg.photoSize/sz[0],cfg.photoSize/sz[1]),w=sz[0]*k,h=sz[1]*k;
+      if(x+w>M+CW){x=M;y+=rowH+3;rowH=0}
+      const pg=doc.getNumberOfPages();need(h+4);if(doc.getNumberOfPages()!==pg){x=M;rowH=0}
+      doc.addImage(u,f.type==='image/png'?'PNG':'JPEG',x,y,w,h);
+      const fc=fcode(rec,f);if(fc){doc.setFont(cfg.font,'normal');doc.setFontSize(7);doc.setTextColor(...MU);doc.text(fc,x,y+h+3)}
+      x+=w+4;rowH=Math.max(rowH,h+4);
+    }
+    y+=rowH+(rowH?3:0);
+    pdfs.forEach(f=>txt('Adjunto PDF: '+(fcode(rec,f)?fcode(rec,f)+' - ':'')+f.name,9,'italic',MU,0.5));
+  };
+  const nombre=grp==='persona'?'Bitácora por trabajador':{todo:'Bitácora de trabajos y compras',t:'Bitácora de trabajos',c:'Reporte de compras'}[o.kind];
+  /* encabezado con logo, nombre de empresa y título */
+  const title=cfg.title||nombre;
+  const hasHead=cfg.company||cfg.tagline||cfg.logo||cfg.headerStyle==='band';
+  let logo=null;
+  if(cfg.logo){const s=await imgSize(cfg.logo);if(s){const h=cfg.logoH,w=Math.min(h*s[0]/s[1],CW/2);logo={w,h:w*s[1]/s[0]}}}
+  const bandH=cfg.headerStyle==='band'?Math.max(26,(logo?logo.h:0)+10):0;
+  if(bandH){doc.setFillColor(...PR);doc.rect(0,0,W,bandH,'F');y=0}
+  const hy=bandH?(bandH-(logo?logo.h:0))/2:M;
+  const hc=bandH?[255,255,255]:TX;
+  if(logo){const lx=cfg.logoPos==='right'?M+CW-logo.w:cfg.logoPos==='center'?M+(CW-logo.w)/2:M;
+    doc.addImage(cfg.logo,cfg.logo.startsWith('data:image/png')?'PNG':'JPEG',lx,hy,logo.w,logo.h)}
+  if(cfg.company||cfg.tagline){
+    const al=cfg.logoPos==='right'?'left':cfg.logoPos==='center'?'center':'right';
+    const tx=al==='left'?M:al==='center'?M+CW/2:M+CW;
+    const cy=bandH?bandH/2-(cfg.tagline?1:-1.5):M+5;
+    doc.setFont(cfg.font,'bold');doc.setFontSize(14);doc.setTextColor(...hc);
+    if(cfg.company)doc.text(cfg.company,tx,cy,{align:al,maxWidth:CW/2});
+    if(cfg.tagline){doc.setFont(cfg.font,'normal');doc.setFontSize(9);doc.text(cfg.tagline,tx,cy+5,{align:al,maxWidth:CW/2})}
+  }
+  y=bandH?bandH+8:(hasHead?M+(logo?logo.h:10)+3:M);
+  if(!bandH&&hasHead){doc.setDrawColor(...PR);doc.setLineWidth(0.8);doc.line(M,y,M+CW,y);doc.setLineWidth(0.2);y+=6}
+  txt(title,20,'bold',PR,2);
+  txt(o.from===o.to?fmtDate(o.from):`Del ${o.from||'inicio'} al ${o.to||'hoy'}`,11,'normal',MU,0);
+  if(o.person)txt('Persona: '+pname(o.person),11,'normal',MU,0);
+  if(grp==='negocio'&&secs.length===1)txt('Negocio: '+secs[0].b.name,11,'bold',TX,0);
+  else if(o.biz)txt('Negocio: '+bname(o.biz),11,'bold',TX,0);
+  const tot=B.reduce((s,b)=>s+b.amount,0);
+  if(cfg.showTotals)txt(`Trabajos: ${T.length}   Compras: ${B.length}   Total compras: ${$m(tot)}`,10,'bold',TX,3);
+  else y+=3;
+  if(!secs.length)txt('Sin registros en este rango.',11);
+  for(const s of secs){
+  if(s.b&&(secs.length>1||grp==='persona')){
+    need(16);const rc=rgb(s.b.color||'#1f5eff');doc.setFillColor(...rc);doc.rect(M,y,CW,8,'F');
+    doc.setFont(cfg.font,'bold');doc.setFontSize(12);doc.setTextColor(255,255,255);doc.text(s.b.name,M+3,y+5.6);y+=11;
+    if(cfg.showTotals)txt(`Trabajos: ${s.T.length}   Compras: ${s.B.length}   Total compras: ${$m(s.B.reduce((a,b)=>a+b.amount,0))}`,9,'bold',MU,2);
+  }
+  const dm=s.dm;
+  for(const k of s.keys){
+    need(20);rule();
+    txt(fmtDate(k).replace(/^./,c=>c.toUpperCase()),14,'bold',PR,1.5);
+    const d=dm[k];
+    if(d&&d.summary&&cfg.showSummary){txt('Resumen general'+(d.author?' (registrado por '+pname(d.author)+')':''),10,'bold',PR,0.5);txt(d.summary,10,'normal',TX,2)}
+    if(d)await evidence(d.files,d);
+    for(const t of s.T.filter(t=>t.date===k)){
+      txt('> '+t.title+'  ['+t.status+']',11,'bold',TX,0.5);
+      txt((t.code?'Código '+t.code+' | ':'')+(grp!=='negocio'?'Negocio: '+bname(t.biz)+' | ':'')+(t.jornada?JL[t.jornada]+' | ':'')+'Responsables: '+((t.resp||[]).map(pname).join(', ')||'sin asignar'),9,'normal',MU,0.5,4);
+      if(t.desc)txt(t.desc,10,'normal',TX,1.5,4);
+      await evidence(t.files,t);y+=2;
+    }
+    for(const b of s.B.filter(b=>b.date===k)){
+      txt('Compra: '+b.supplier+' - '+$m(b.amount),11,'bold',TX,0.5);
+      txt(`${b.code?'Código '+b.code+' | ':''}${grp!=='negocio'?'Negocio: '+bname(b.biz)+' | ':''}${b.category} | ${b.pay}${b.invoice?' | Factura '+b.invoice:''} | Compró: ${pname(b.resp)}${b.auth?' | Autorizó: '+pname(b.auth):''}`,9,'normal',MU,0.5,4);
+      txt(b.desc,10,'normal',TX,1.5,4);
+      await evidence(b.files,b);y+=2;
+    }
+  }
+  }
+  if(cfg.signatures){
+    need(30);y+=18;const labels=cfg.sigLabels.split(',').map(s=>s.trim()).filter(Boolean).slice(0,4);
+    const w=CW/labels.length;doc.setDrawColor(...TX);doc.setFont(cfg.font,'normal');doc.setFontSize(9);doc.setTextColor(...MU);
+    labels.forEach((l,i)=>{const x=M+i*w+4;doc.line(x,y,x+w-8,y);doc.text(l,x+(w-8)/2,y+4,{align:'center'})});
+  }
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont(cfg.font,'normal');doc.setFontSize(8);doc.setTextColor(140);
+    if(cfg.footer)doc.text(cfg.footer,M,H-8,{maxWidth:CW*0.6});
+    if(cfg.pageNums)doc.text(`Página ${i} de ${n}  -  generado el ${today()}`,M+CW,H-8,{align:'right'})}
+  const slug=o.biz&&bmap[o.biz]?'-'+safeName(bmap[o.biz].name).toLowerCase():'';
+  const fname=o.from===o.to?`bitacora${slug}-${o.from}.pdf`:`${o.kind==='c'?'compras':'bitacora'}${slug}-${o.from}_${o.to}.pdf`;
+  return {blob:doc.output('blob'),fname};
+}
+async function exportPdf(o,share,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Generando…';
+  try{
+    const {blob,fname}=await buildPdf(o);
+    const file=new File([blob],fname,{type:'application/pdf'});
+    if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:fname})}catch(e){if(e.name!=='AbortError')throw e}
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+    }
+  }catch(e){alert('No se pudo generar el PDF: '+e.message)}
+  btn.disabled=false;btn.textContent=old;
+}
+
+/* ---------- VISTA: reportes ---------- */
+async function vReportes(){
+  $('#app').innerHTML=`<div class="bar noprint"><div><label>Desde</label><input type="date" id="r1" value="${rangeFrom}"></div>
+    <div><label>Hasta</label><input type="date" id="r2" value="${rangeTo}"></div>
+    <div><label>Agrupar por</label><select id="r6"><option value="dia">Día (todo junto)</option><option value="negocio">Negocio</option><option value="persona">Trabajador</option></select></div>
+    <div><label>Negocio</label><select id="r5">${bizOpts(repBiz,true)}</select></div>
+    <div><label>Persona</label><select id="r3"><option value="">Todas</option>${people.map(p=>`<option value="${p.id}" ${p.id===rangePerson?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label>Incluir</label><select id="r4"><option value="todo">Trabajos y compras</option><option value="t">Solo trabajos</option><option value="c">Solo compras</option></select></div>
+    <span class="grow"></span><button class="b" id="csv">⬇ CSV</button><button class="b" id="prt">🖨 Imprimir</button>
+    ${canShareFiles()?'<button class="b" id="shR">📤 Compartir PDF</button>':''}<button class="b p" id="pdfR">📄 Descargar PDF</button></div>
+    <div id="rep"></div>`;
+  $('#r4').value=repKind;$('#r6').value=repGroup;
+  const data={days:await dbAll('days'),tasks:await dbAll('tasks'),buys:await dbAll('purchases')};
+  let T=[],B=[];
+  const opts=()=>({from:$('#r1').value,to:$('#r2').value,person:$('#r3').value,kind:$('#r4').value,biz:$('#r5').value,group:$('#r6').value});
+  const draw=()=>{
+    const o=opts();rangeFrom=o.from;rangeTo=o.to;rangePerson=o.person;repKind=o.kind;repBiz=o.biz;repGroup=o.group;
+    const secs=sections(data,o);
+    const uniq=a=>[...new Map(a.map(x=>[x.id,x])).values()]; // en "por trabajador" una actividad puede repetirse
+    T=uniq(secs.flatMap(s=>s.T));B=uniq(secs.flatMap(s=>s.B));
+    const nDays=new Set(secs.flatMap(s=>s.keys)).size;
+    const tot=B.reduce((s,b)=>s+b.amount,0);
+    const R=$('#rep');const lists=[];
+    const showBiz=o.group!=='negocio';
+    const dayCard=(s,k)=>{const d=s.dm[k];
+      const pd=s.pid?personDay(data.tasks.filter(t=>t.date===k),s.pid):null;
+      return `<div class="card day"><h2 style="text-transform:capitalize">${fmtDate(k)}${pd?` <span class="mut" style="text-transform:none;font-size:13px;font-weight:400">${fmtDias(pd.dias)}</span>`:''}</h2>
+        ${d&&d.summary?`<p><b>Resumen:</b> ${esc(d.summary).replace(/\n/g,'<br>')}${d.author?` <span class="mut">— ${esc(pname(d.author))}</span>`:''}</p>`:''}
+        ${d&&d.files&&d.files.length?(lists.push(d.files),'<div class="thumbs" data-files></div>'):''}
+        ${s.T.filter(t=>t.date===k).map(t=>`<div style="margin:10px 0"><b>▸ ${esc(t.title)}</b> ${showBiz?btag(t.biz):''}${jtag(t.jornada)}<span class="tag">${t.status}</span>${(t.resp||[]).map(ptag).join('')}
+          ${t.desc?`<div class="mut">${esc(t.desc).replace(/\n/g,'<br>')}</div>`:''}${t.files&&t.files.length?(lists.push(t.files),'<div class="thumbs" data-files></div>'):''}</div>`).join('')}
+        ${s.B.filter(b=>b.date===k).map(b=>`<div style="margin:10px 0"><b>🛒 ${esc(b.supplier)} — ${money(b.amount)}</b> ${showBiz?btag(b.biz):''}<span class="tag">${esc(b.category)}</span>
+          <div class="mut">${esc(b.desc)} · ${esc(b.pay)}${b.invoice?' · Fact. '+esc(b.invoice):''}</div>
+          <div>Compró: ${ptag(b.resp)} ${b.auth?'Autorizó: '+ptag(b.auth):''}</div>${b.files&&b.files.length?(lists.push(b.files),'<div class="thumbs" data-files></div>'):''}</div>`).join('')}
+        </div>`};
+    const head=s=>{if(!s.b)return'';
+      let extra=`${s.T.length} trabajos · ${s.B.length} compras · ${money(s.B.reduce((a,b)=>a+b.amount,0))}`;
+      if(s.pid){let dias=0;const share={};for(const k of s.keys){const pd=personDay(data.tasks.filter(t=>t.date===k&&(!o.biz||t.biz===o.biz)),s.pid);if(pd){dias+=pd.dias;for(const[b,v]of Object.entries(pd.share))share[b]=(share[b]||0)+v}}
+        extra=`${fmtDias(dias)} trabajados · ${Object.entries(share).map(([b,v])=>esc(bname(b))+': '+fmtDias(v)).join(' · ')}`}
+      return `<h2 style="border-left:6px solid ${s.b.color};padding-left:10px;margin:22px 0 4px">${esc(s.b.name)} <span class="mut" style="font-weight:400;font-size:13px">${extra}</span></h2>`};
+    R.innerHTML=`<div class="card"><h2 style="font-size:20px">Reporte de bitácora</h2>
+      <div class="mut">Del ${o.from||'inicio'} al ${o.to||'hoy'} · ${o.biz?esc(bname(o.biz)):'todos los negocios'}${o.person?' · '+esc(pname(o.person)):''}</div>
+      <div class="stat" style="margin-top:10px"><div><span class="mut">Días con actividad</span><b>${nDays}</b></div><div><span class="mut">Trabajos</span><b>${T.length}</b></div>
+      <div><span class="mut">Compras</span><b>${B.length}</b></div><div><span class="mut">Total compras</span><b>${money(tot)}</b></div></div></div>`+
+      (secs.length?secs.map(s=>head(s)+s.keys.map(k=>dayCard(s,k)).join('')).join(''):'<div class="empty">Sin registros en este rango.</div>');
+    fillThumbs(R,lists);
+  };
+  ['r1','r2','r3','r4','r5','r6'].forEach(i=>$('#'+i).onchange=draw);draw();
+  $('#prt').onclick=()=>window.print();
+  $('#pdfR').onclick=e=>exportPdf(opts(),false,e.target);
+  if($('#shR'))$('#shR').onclick=e=>exportPdf(opts(),true,e.target);
+  $('#csv').onclick=()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['Negocio','Código','Tipo','Fecha','Título/Proveedor','Detalle','Responsables','Jornada','Estado/Categoría','Monto','Pago','Factura','Autorizó','Evidencias']];
+    T.forEach(t=>rows.push([bname(t.biz),t.code,'Trabajo',t.date,t.title,t.desc,(t.resp||[]).map(pname).join('; '),JL[t.jornada||''],t.status,'','','','',(t.files||[]).map(f=>f.name).join('; ')]));
+    B.forEach(b=>rows.push([bname(b.biz),b.code,'Compra',b.date,b.supplier,b.desc,pname(b.resp),'',b.category,b.amount,b.pay,b.invoice,b.auth?pname(b.auth):'',(b.files||[]).map(f=>f.name).join('; ')]));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
+    a.download=`reporte-${rangeFrom}_${rangeTo}.csv`;a.click();
+  };
+}
+
+/* ---------- dictado por voz ---------- */
+const getSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+let stopMic=null;
+const VOICE_LANGS=[['es-EC','Español (Ecuador)'],['es-CO','Español (Colombia)'],['es-VE','Español (Venezuela)'],['es-PE','Español (Perú)'],['es-MX','Español (México)'],['es-ES','Español (España)'],['es-US','Español (EE. UU.)']];
+function applyVoiceCommands(t){
+  return t.replace(/\s*\b(punto y aparte|nueva línea|nueva linea)\b\s*/gi,'.\n').replace(/\s*\bpunto final\b/gi,'.').replace(/ +\n/g,'\n');
+}
+function micBar(target,withLang){
+  const bar=document.createElement('div');bar.className='micbar';
+  const b=document.createElement('button');b.type='button';b.className='b s';b.textContent='🎤 Dictar';
+  const hint=document.createElement('span');hint.className='mut';bar.append(b);
+  if(withLang){
+    const s=document.createElement('select');s.style.width='auto';s.title='Idioma del dictado';
+    s.innerHTML=VOICE_LANGS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+    s.value=localStorage.getItem('voiceLang')||'es-EC';s.onchange=()=>localStorage.setItem('voiceLang',s.value);bar.append(s);
+  }
+  bar.append(hint);
+  const SR=getSR();
+  if(!SR){b.disabled=true;hint.textContent='El dictado requiere Chrome o Edge.';return bar}
+  let rec=null,on=false,base='';
+  const setUI=v=>{b.textContent=v?'⏹ Detener dictado':'🎤 Dictar';b.classList.toggle('rec',v);hint.textContent=v?'Escuchando… habla con normalidad. Di “punto y aparte” para un salto de línea.':''};
+  const stop=()=>{on=false;if(rec){try{rec.stop()}catch(e){}}setUI(false);if(stopMic===stop)stopMic=null};
+  const start=()=>{
+    rec=new SR();rec.lang=localStorage.getItem('voiceLang')||'es-EC';rec.continuous=true;rec.interimResults=true;
+    base=target.value+(target.value&&!/\s$/.test(target.value)?' ':'');
+    rec.onresult=e=>{target.value=base+applyVoiceCommands(Array.from(e.results).map(r=>r[0].transcript.trim()).join(' '))};
+    rec.onerror=e=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){stop();alert('El navegador no tiene permiso para usar el micrófono. Permítelo en el candado de la barra de direcciones y vuelve a intentar.')}
+      else if(e.error==='audio-capture'){stop();alert('No se detectó ningún micrófono.')}
+      else if(e.error==='network'){stop();alert('El dictado necesita conexión a internet.')}
+    };
+    rec.onend=()=>{if(on)try{start()}catch(e){stop()}}; // Chrome corta tras unos segundos de silencio: se reinicia solo
+    rec.start();
+  };
+  b.onclick=()=>{
+    if(on){stop();return}
+    if(stopMic)stopMic();
+    on=true;stopMic=stop;setUI(true);
+    try{start()}catch(e){stop()}
+  };
+  return bar;
+}
+document.addEventListener('close',e=>{if(stopMic&&e.target.tagName==='DIALOG')stopMic()},true);
+['tDesc','bDesc'].forEach(id=>{const t=$('#'+id);t.before(micBar(t))});
+
+render();
+</script>
+</body>
+</html>
