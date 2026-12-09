@@ -71,6 +71,7 @@ button.b.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:
   <h1>📒 Bitácora Administrativa</h1>
   <nav id="nav">
     <button data-v="dia">Bitácora del día</button>
+    <button data-v="mes">📅 Registro mensual</button>
     <button data-v="compras">Compras</button>
     <button data-v="pagos">Pagos</button>
     <button data-v="negocios">Negocios</button>
@@ -267,7 +268,7 @@ async function render(){
   if(stopMic)stopMic();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   await loadPeople();await migrateDays();await ensureCodes();
-  await ({dia:vDia,compras:vCompras,pagos:vPagos,negocios:vNegocios,equipo:vEquipo,reportes:vReportes,pdf:vPdfDiseno,drive:vDrive,sync:vSync}[view])();
+  await ({dia:vDia,compras:vCompras,pagos:vPagos,negocios:vNegocios,equipo:vEquipo,reportes:vReportes,pdf:vPdfDiseno,drive:vDrive,sync:vSync,mes:vMes}[view])();
 }
 
 /* ---------- VISTA: bitácora del día ---------- */
@@ -325,7 +326,7 @@ async function vDia(){
   const lists=[];
   const item=(t,showBiz)=>{if(t.files&&t.files.length)lists.push(t.files);return `
     <div class="item" data-t="${t.id}"><div class="top"><b>${esc(t.title)} <span class="mut">${t.code||''}</span></b>
-      <span>${showBiz?btag(t.biz):''}${jtag(t.jornada)}<span class="tag ${t.status==='Completada'?'ok':t.status==='En proceso'?'warn':''}">${t.status}</span></span></div>
+      <span>${showBiz?btag(t.biz):''}${jtag(t.jornada)}${htag(t)}<span class="tag ${t.status==='Completada'?'ok':t.status==='En proceso'?'warn':''}">${t.status}</span></span></div>
       ${t.desc?`<div class="mut">${esc(t.desc).replace(/\n/g,'<br>')}</div>`:''}
       <div style="margin-top:6px">${(t.resp||[]).map(ptag).join('')||'<span class="mut">Sin responsable</span>'}</div>
       ${filesBox(t.files)}</div>`};
@@ -441,11 +442,15 @@ const fmtDias=d=>{d=Math.round(d*100)/100;return d===1?'1 día':d===0.5?'½ día
 // cuánto trabajó una persona en un día (máx. 1) y cómo se reparte entre negocios
 function personDay(tasks,pid){
   const mine=tasks.filter(t=>(t.resp||[]).includes(pid));if(!mine.length)return null;
-  const ss=mine.reduce((a,t)=>a+(JV[t.jornada]||0),0),un=mine.filter(t=>!JV[t.jornada]);
-  const w=mine.map(t=>JV[t.jornada]||(un.length?Math.max(0,1-ss)/un.length:0)); // lo no especificado completa la jornada
+  const hj=+(localStorage.getItem('horasJornada')||8);
+  const val=t=>t.horasP?.[pid]!==undefined?t.horasP[pid]/hj:JV[t.jornada]; // las horas anotadas mandan sobre la jornada
+  const ss=mine.reduce((a,t)=>a+(val(t)||0),0),un=mine.filter(t=>val(t)===undefined);
+  const w=mine.map(t=>val(t)??(un.length?Math.max(0,1-ss)/un.length:0)); // lo no especificado completa la jornada
   const tw=w.reduce((a,b)=>a+b,0),dias=Math.min(1,tw);
   const share={};mine.forEach((t,i)=>{share[t.biz]=(share[t.biz]||0)+(tw?w[i]/tw:0)*dias});
-  return {dias,share,assumed:un.length>0&&ss<1,tasks:mine};
+  const hr=mine.reduce((a,t)=>a+(t.horasP?.[pid]||0),0);
+  const horas=hr+Math.max(0,dias-mine.reduce((a,t)=>a+(t.horasP?.[pid]||0)/hj,0))*hj; // incluye horas extra anotadas
+  return {horas,dias,share,assumed:un.length>0&&ss<1,tasks:mine};
 }
 
 /* ---------- modal: jornada de un trabajador (varias actividades de una vez) ---------- */
@@ -499,15 +504,15 @@ async function vPagos(){
     const T=tasksA.filter(t=>(!pagoFrom||t.date>=pagoFrom)&&(!pagoTo||t.date<=pagoTo));
     const dates=[...new Set(T.map(t=>t.date))].sort();
     rows=people.filter(p=>p.active||T.some(t=>(t.resp||[]).includes(p.id))).map(p=>{
-      let dias=0,assumed=0;const share={},det=[];
+      let dias=0,horas=0,assumed=0;const share={},det=[];
       for(const d of dates){const pd=personDay(T.filter(t=>t.date===d),p.id);if(!pd)continue;
-        dias+=pd.dias;if(pd.assumed)assumed++;for(const[b,v]of Object.entries(pd.share))share[b]=(share[b]||0)+v;det.push({d,pd})}
-      return {p,dias,assumed,share,det,adj:adjAll[key(p.id)]||{}};
+        dias+=pd.dias;horas+=pd.horas;if(pd.assumed)assumed++;for(const[b,v]of Object.entries(pd.share))share[b]=(share[b]||0)+v;det.push({d,pd})}
+      return {p,dias,horas,assumed,share,det,adj:adjAll[key(p.id)]||{}};
     });
   };
   const val=r=>{
     const dias=r.adj.dias!==undefined&&r.adj.dias!==''?+r.adj.dias:r.dias;
-    const horas=r.adj.horas!==undefined&&r.adj.horas!==''?+r.adj.horas:dias*hj();
+    const horas=r.adj.horas!==undefined&&r.adj.horas!==''?+r.adj.horas:dias===r.dias?r.horas:dias*hj();
     const rate=+r.p.rate||0,type=r.p.payType||'dia';
     const base=type==='hora'?horas*rate:type==='mensual'?dias*rate/30:dias*rate;
     const total=base+(+r.adj.bono||0)-(+r.adj.desc||0);
@@ -523,7 +528,7 @@ async function vPagos(){
         <td><select data-f="payType">${Object.entries(PAY_TYPES).map(([k,l])=>`<option value="${k}" ${(r.p.payType||'dia')===k?'selected':''}>${l}</option>`).join('')}</select></td>
         <td class="n"><input type="number" step="0.01" min="0" data-f="rate" value="${r.p.rate??''}" placeholder="0,00" style="width:95px"></td>
         <td class="n"><input type="number" step="0.5" min="0" data-a="dias" value="${r.adj.dias??''}" placeholder="${n2(r.dias)}" style="width:75px"></td>
-        <td class="n"><input type="number" step="0.5" min="0" data-a="horas" value="${r.adj.horas??''}" placeholder="${n2(v.dias*hj())}" style="width:75px"></td>
+        <td class="n"><input type="number" step="0.5" min="0" data-a="horas" value="${r.adj.horas??''}" placeholder="${n2(v.horas)}" style="width:75px"></td>
         <td class="n">${money(v.base)}</td>
         <td class="n"><input type="number" step="0.01" min="0" data-a="bono" value="${r.adj.bono??''}" placeholder="0" style="width:85px"></td>
         <td class="n"><input type="number" step="0.01" min="0" data-a="desc" value="${r.adj.desc??''}" placeholder="0" style="width:85px"></td>
@@ -540,7 +545,7 @@ async function vPagos(){
       :'<div class="empty">Sin jornadas registradas en este periodo.</div>';
     $('#pdet').innerHTML=rows.filter(r=>r.det.length).map(r=>`<details><summary><b>${esc(r.p.name)}</b> — ${fmtDias(r.dias)}</summary>
       <table>${r.det.map(({d,pd})=>`<tr><td style="white-space:nowrap">${d}</td><td class="n" style="white-space:nowrap">${fmtDias(pd.dias)}${pd.assumed?' *':''}</td>
-        <td>${pd.tasks.map(t=>`${esc(t.title)} ${btag(t.biz)}${jtag(t.jornada)}`).join('<br>')}</td></tr>`).join('')}</table></details>`).join('')||'<div class="empty">Sin jornadas en este periodo.</div>';
+        <td>${pd.tasks.map(t=>`${esc(t.title)} ${btag(t.biz)}${jtag(t.jornada)}${htag(t)}`).join('<br>')}</td></tr>`).join('')}</table></details>`).join('')||'<div class="empty">Sin jornadas en este periodo.</div>';
   };
   const refresh=()=>{compute();draw()};
   refresh();
@@ -557,6 +562,87 @@ async function vPagos(){
     const out=[['Trabajador','Rol','Forma de pago','Valor','Días','Horas','Valor calculado','Bonos','Descuentos','Total a pagar',...bizs.map(b=>'Días '+b.name)]];
     rows.forEach(r=>{const v=val(r);out.push([r.p.name,r.p.role,PAY_TYPES[r.p.payType||'dia'],r.p.rate||0,v.dias,v.horas,v.base.toFixed(2),r.adj.bono||0,r.adj.desc||0,v.total.toFixed(2),...bizs.map(b=>(r.share[b.id]||0).toFixed(2))])});
     const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob(out));a.download=`pagos-${pagoFrom}_${pagoTo}.csv`;a.click();
+  };
+}
+
+/* ---------- VISTA: registro mensual por trabajador ---------- */
+let mesSel=today().slice(0,7),mesPer='',mesDirty=false;
+const htxt=t=>Object.entries(t.horasP||{}).map(([p,h])=>`${pname(p)} ${String(h).replace('.',',')} h`).join(', ');
+const htag=t=>htxt(t)?`<span class="tag" style="background:#eef2f6;color:#344054">⏱ ${esc(htxt(t))}</span>`:'';
+const DSEM=['dom','lun','mar','mié','jue','vie','sáb'];
+async function vMes(){
+  mesDirty=false;
+  const activos=people.filter(p=>p.active);
+  if(!activos.some(p=>p.id===mesPer))mesPer=(activos.find(p=>p.role!=='Socio')||activos[0])?.id||'';
+  const pid=mesPer,[y,m]=mesSel.split('-').map(Number),ultimo=new Date(y,m,0).getDate();
+  const tareas=(await dbAll('tasks')).filter(t=>t.date.startsWith(mesSel)&&(t.resp||[]).includes(pid)).sort((a,b)=>a.code.localeCompare(b.code));
+  const fila=(d,t,extra)=>{
+    const date=`${mesSel}-${pad(d)}`,dw=new Date(date+'T12:00').getDay(),otros=t?(t.resp||[]).filter(x=>x!==pid):[];
+    return `<tr data-date="${date}" data-dw="${dw}" data-id="${t?t.id:''}" ${dw===0?'style="background:#f6f7f9"':''}>
+      <td><input type="checkbox" class="mk" ${t?'checked':''} aria-label="Trabajó el ${date}" style="width:20px;height:20px"></td>
+      <td style="white-space:nowrap">${extra?'':`<b>${DSEM[dw]} ${d}</b>`}</td>
+      <td><input type="number" class="mh" min="0" max="24" step="0.5" value="${t?.horasP?.[pid]??''}" placeholder="${t&&JV[t.jornada]?JV[t.jornada]*(+localStorage.getItem('horasJornada')||8):''}" style="width:75px"></td>
+      <td><input class="ma" value="${esc(t?t.title:'')}" placeholder="Actividad realizada" style="min-width:220px;width:100%">${otros.length?`<span class="mut">Compartida con ${otros.map(x=>esc(pname(x))).join(', ')}</span>`:''}</td>
+      <td><select class="mb" style="min-width:150px">${bizOpts(t?t.biz:bmap[curBiz]?.active?curBiz:bizs.find(b=>b.active)?.id)}</select></td>
+      <td><button type="button" class="b s mas" title="Otra actividad este día">+</button></td></tr>`;
+  };
+  let filas='';
+  for(let d=1;d<=ultimo;d++){
+    const ts=tareas.filter(t=>+t.date.slice(8)===d);
+    filas+=ts.length?ts.map((t,i)=>fila(d,t,i>0)).join(''):fila(d,null);
+  }
+  $('#app').innerHTML=`<div class="card"><h2>📅 Registro mensual por trabajador</h2>
+    <div class="row"><div><label>Trabajador</label><select id="mPer">${activos.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)} (${p.role})</option>`).join('')}</select></div>
+    <div><label>Mes</label><input type="month" id="mMes" value="${mesSel}"></div></div>
+    <p class="mut">Marca los días trabajados, escribe las horas y la actividad, y guarda una sola vez. Para llenar varios días iguales: márcalos y usa la fila de abajo.</p>
+    <div class="row" style="align-items:end"><div><label>Horas</label><input type="number" id="aH" min="0" max="24" step="0.5"></div>
+    <div><label>Actividad</label><input id="aA"></div>
+    <div><label>Negocio</label><select id="aB"><option value="">— no cambiar —</option>${bizOpts('')}</select></div>
+    <div><button type="button" class="b" id="aOk">Aplicar a los días marcados</button></div></div>
+    <div class="bar" style="margin:10px 0 0"><button type="button" class="b s" data-marca="1,2,3,4,5">Marcar lunes a viernes</button><button type="button" class="b s" data-marca="1,2,3,4,5,6">Marcar lunes a sábado</button></div></div>
+    <div class="card"><div style="overflow-x:auto"><table id="mTab"><tr><th>Trabajó</th><th>Día</th><th>Horas</th><th>Actividad</th><th>Negocio</th><th></th></tr>${filas}</table></div>
+    <div class="bar" style="margin:12px 0 0;position:sticky;bottom:0;background:inherit;padding:8px 0"><b id="mTot"></b><span class="grow"></span><button type="button" class="b p" id="mSave">Guardar mes</button></div></div>`;
+  const rows=()=>[...document.querySelectorAll('#mTab tr[data-date]')];
+  const total=()=>{const on=rows().filter(r=>r.querySelector('.mk').checked);
+    const h=on.reduce((a,r)=>{const i=r.querySelector('.mh');return a+(+(i.value||i.placeholder)||0)},0);
+    $('#mTot').textContent=`${new Set(on.map(r=>r.dataset.date)).size} día(s) · ${String(Math.round(h*100)/100).replace('.',',')} horas`};
+  const toca=r=>{r.dataset.dirty='1';mesDirty=true};
+  total();
+  const cambia=e=>{const r=e.target.closest('tr[data-date]');if(!r)return;
+    if(!e.target.matches('.mk')&&e.target.value&&!e.target.matches('.mb'))r.querySelector('.mk').checked=true;toca(r);total()};
+  $('#mTab').oninput=cambia;$('#mTab').onchange=cambia;
+  $('#mTab').onclick=e=>{if(!e.target.matches('.mas'))return;const r=e.target.closest('tr');
+    r.insertAdjacentHTML('afterend',fila(+r.dataset.date.slice(8),null,true))};
+  const salir=()=>!mesDirty||confirm('Hay cambios sin guardar. ¿Descartarlos?');
+  $('#mPer').onchange=e=>{if(!salir()){e.target.value=pid;return}mesPer=e.target.value;vMes()};
+  $('#mMes').onchange=e=>{if(!e.target.value||!salir()){e.target.value=mesSel;return}mesSel=e.target.value;vMes()};
+  document.querySelectorAll('[data-marca]').forEach(b=>b.onclick=()=>{const dias=b.dataset.marca.split(',').map(Number);
+    rows().forEach(r=>{const k=r.querySelector('.mk');if(!k.checked&&dias.includes(+r.dataset.dw)){k.checked=true;toca(r)}});total()});
+  $('#aOk').onclick=()=>{const h=$('#aH').value,a=$('#aA').value.trim(),b=$('#aB').value;
+    if(!h&&!a&&!b)return alert('Escribe horas, actividad o negocio para aplicar.');
+    const on=rows().filter(r=>r.querySelector('.mk').checked);if(!on.length)return alert('Primero marca los días.');
+    on.forEach(r=>{if(h)r.querySelector('.mh').value=h;if(a)r.querySelector('.ma').value=a;if(b)r.querySelector('.mb').value=b;toca(r)});total()};
+  $('#mSave').onclick=async()=>{
+    const dirty=rows().filter(r=>r.dataset.dirty);
+    const quitar=dirty.filter(r=>!r.querySelector('.mk').checked&&r.dataset.id);
+    if(quitar.length&&!confirm(`Desmarcaste ${quitar.length} actividad(es) ya registradas. Se quitarán de ${pname(pid)} (si nadie más participó, se eliminan con su evidencia). ¿Continuar?`))return;
+    $('#mSave').disabled=true;
+    const dates=new Set();
+    for(const r of dirty){
+      const on=r.querySelector('.mk').checked,h=r.querySelector('.mh').value,title=r.querySelector('.ma').value.trim(),biz=r.querySelector('.mb').value;
+      const t=r.dataset.id?await dbGet('tasks',r.dataset.id):null;
+      if(!on){
+        if(!t)continue;
+        const resp=t.resp.filter(x=>x!==pid);
+        if(resp.length){const hp={...t.horasP};delete hp[pid];await dbPut('tasks',{...t,resp,horasP:hp})}else await dbDel('tasks',t.id);
+      }else{
+        const n=t||{id:uid(),date:r.dataset.date,desc:'',status:'Completada',jornada:'',resp:[pid],files:[]};
+        const hp={...n.horasP};if(h==='')delete hp[pid];else hp[pid]=Math.min(24,Math.max(0,+h));
+        await dbPut('tasks',{...n,biz,title:title||'Trabajo del día',horasP:hp});
+      }
+      dates.add(r.dataset.date);
+    }
+    mesDirty=false;autoSync(...dates);await ensureCodes();toast(`Mes guardado: ${dates.size} día(s) actualizados`);vMes();
   };
 }
 
@@ -1151,7 +1237,7 @@ async function buildPdf(o){
     if(d)await evidence(d.files,d);
     for(const t of s.T.filter(t=>t.date===k)){
       txt('> '+t.title+'  ['+t.status+']',11,'bold',TX,0.5);
-      txt((t.code?'Código '+t.code+' | ':'')+(grp!=='negocio'?'Negocio: '+bname(t.biz)+' | ':'')+(t.jornada?JL[t.jornada]+' | ':'')+'Responsables: '+((t.resp||[]).map(pname).join(', ')||'sin asignar'),9,'normal',MU,0.5,4);
+      txt((t.code?'Código '+t.code+' | ':'')+(grp!=='negocio'?'Negocio: '+bname(t.biz)+' | ':'')+(t.jornada?JL[t.jornada]+' | ':'')+(htxt(t)?'Horas: '+htxt(t)+' | ':'')+'Responsables: '+((t.resp||[]).map(pname).join(', ')||'sin asignar'),9,'normal',MU,0.5,4);
       if(t.desc)txt(t.desc,10,'normal',TX,1.5,4);
       await evidence(t.files,t);y+=2;
     }
@@ -1219,7 +1305,7 @@ async function vReportes(){
       return `<div class="card day"><h2 style="text-transform:capitalize">${fmtDate(k)}${pd?` <span class="mut" style="text-transform:none;font-size:13px;font-weight:400">${fmtDias(pd.dias)}</span>`:''}</h2>
         ${d&&d.summary?`<p><b>Resumen:</b> ${esc(d.summary).replace(/\n/g,'<br>')}${d.author?` <span class="mut">— ${esc(pname(d.author))}</span>`:''}</p>`:''}
         ${d&&d.files&&d.files.length?(lists.push(d.files),'<div class="thumbs" data-files></div>'):''}
-        ${s.T.filter(t=>t.date===k).map(t=>`<div style="margin:10px 0"><b>▸ ${esc(t.title)}</b> ${showBiz?btag(t.biz):''}${jtag(t.jornada)}<span class="tag">${t.status}</span>${(t.resp||[]).map(ptag).join('')}
+        ${s.T.filter(t=>t.date===k).map(t=>`<div style="margin:10px 0"><b>▸ ${esc(t.title)}</b> ${showBiz?btag(t.biz):''}${jtag(t.jornada)}${htag(t)}<span class="tag">${t.status}</span>${(t.resp||[]).map(ptag).join('')}
           ${t.desc?`<div class="mut">${esc(t.desc).replace(/\n/g,'<br>')}</div>`:''}${t.files&&t.files.length?(lists.push(t.files),'<div class="thumbs" data-files></div>'):''}</div>`).join('')}
         ${s.B.filter(b=>b.date===k).map(b=>`<div style="margin:10px 0"><b>🛒 ${esc(b.supplier)} — ${money(b.amount)}</b> ${showBiz?btag(b.biz):''}<span class="tag">${esc(b.category)}</span>
           <div class="mut">${esc(b.desc)} · ${esc(b.pay)}${b.invoice?' · Fact. '+esc(b.invoice):''}</div>
@@ -1381,7 +1467,7 @@ function syncNow(){
     try{changed=await syncOnce()}catch(e){if(e.status!==409&&e.status!==422)throw e;changed=await syncOnce()} // otro dispositivo guardó a la vez
     syncMsg('Sincronizado: '+new Date().toLocaleString('es'));
     // refresca la pantalla solo si no se está escribiendo
-    if(changed&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))await render();
+    if(changed&&!(view==='mes'&&mesDirty)&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))await render();
   };
   syncing=run().catch(e=>{syncMsg('Error: '+e.message);toast('🔄 No se pudo sincronizar: '+e.message)})
     .finally(()=>{syncing=null;if(syncAgain){syncAgain=false;queueSync()}});
