@@ -545,54 +545,87 @@ function enRango(d,alcance,ref){
   const lunes=addDays(ref,-((new Date(ref+'T12:00').getDay()+6)%7));
   return d>=lunes&&d<=addDays(lunes,6);
 }
+// Ventana simple: escribo cuánto pago, marco qué doy de baja y veo cuánto queda.
+const lunesDe=d=>addDays(d,-((new Date(d+'T12:00').getDay()+6)%7));
+const mesNom=m=>new Date(m+'-01T12:00').toLocaleDateString('es',{month:'long',year:'numeric'});
+const dm=d=>`${d.slice(8)}/${d.slice(5,7)}`;
+function agrupar(dias,modo){
+  const g=new Map();
+  for(const x of dias){const k=modo==='semana'?lunesDe(x.d):modo==='mes'?x.d.slice(0,7):x.d;if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
+  return [...g].map(([k,items])=>({items,valor:r2(items.reduce((a,x)=>a+x.valor,0)),dias:r2(items.reduce((a,x)=>a+x.dias,0)),
+    nombre:modo==='semana'?`Semana del ${dm(k)} al ${dm(addDays(k,6))}`:modo==='mes'?mesNom(k):`${DSEM[new Date(k+'T12:00').getDay()]} ${dm(k)}/${k.slice(0,4)}`}));
+}
 async function openLiq(pid,done){
   const p=pmap[pid],tasks=await dbAll('tasks'),pays=await dbAll('payments'),pen=pendientes(p,tasks,pays);
   if(!(+p.rate>0))return alert(`Primero escribe el valor que se le paga a ${p.name} (pestaña Pagos, columna Valor).`);
-  const mensual=p.payType==='mensual';
+  const mensual=p.payType==='mensual',marcados=new Set();
+  let modo=mensual?'mes':'semana',manual=false,grupos=[];
   let dg=$('#dLiq');if(!dg){document.body.insertAdjacentHTML('beforeend','<dialog id="dLiq"></dialog>');dg=$('#dLiq')}
   dg.innerHTML=`<form method="dialog"><h2 style="margin-top:0">Liquidar a ${esc(p.name)}</h2>
-    <div class="row"><div><label>Qué se liquida</label><select id="lA"><option value="todo">Todo lo pendiente</option>${mensual?'':'<option value="dia">Un día</option><option value="semana">Una semana</option>'}<option value="mes">Un mes</option></select></div>
-    <div id="lRefBox" hidden><label>Fecha dentro del periodo</label><input type="date" id="lRef" value="${pen.dias[0]?(mensual?pen.dias[0].d+'-01':pen.dias[0].d):today()}"></div></div>
-    <p id="lRes"></p><div id="lSem" style="overflow-x:auto"></div>
-    <div class="row"><div><label>Premio / extra (+)</label><input type="number" id="lP" min="0" step="0.01" placeholder="0"></div>
-    <div><label>Descuento / corrección (−)</label><input type="number" id="lD" min="0" step="0.01" placeholder="0"></div></div>
-    <div class="row"><div><label>Forma de pago</label><select id="lM">${Object.entries(METODOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
-    <div><label>Valor entregado</label><input type="number" id="lV" min="0" step="0.01"></div>
-    <div><label>Fecha de pago</label><input type="date" id="lF" value="${today()}" required></div></div>
+    <p style="font-size:17px">Pendiente total: <b>${money(Math.max(0,pen.neto))}</b>${pen.credito>0?` <span class="mut">(ya descontado el saldo a favor de ${money(pen.credito)})</span>`:''}</p>
+    <div class="row"><div><label>Valor que voy a pagar</label><input type="number" id="lV" min="0" step="0.01" placeholder="0,00" style="font-size:18px"></div>
+    <div><label>Forma de pago</label><select id="lM">${Object.entries(METODOS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div></div>
+    <label>¿Qué estoy dando de baja?</label>
+    <div class="bar" style="margin:4px 0 8px">${(mensual?[['mes','Meses']]:[['dia','Días'],['semana','Semanas'],['mes','Meses']]).map(([k,l])=>`<button type="button" class="b s" data-modo="${k}">${l}</button>`).join('')}
+      <span class="grow"></span><button type="button" class="b s" id="lAll">Marcar todo</button></div>
+    <div id="lList" style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px"></div>
+    <div id="lRes" style="margin:10px 0;padding:10px;border:2px solid var(--line);border-radius:8px"></div>
+    <details style="margin-bottom:10px"><summary>Premio, descuento o fecha de pago</summary>
+      <div class="row" style="margin-top:8px"><div><label>Premio / extra (+)</label><input type="number" id="lP" min="0" step="0.01" placeholder="0"></div>
+      <div><label>Descuento / corrección (−)</label><input type="number" id="lD" min="0" step="0.01" placeholder="0"></div>
+      <div><label>Fecha de pago</label><input type="date" id="lF" value="${today()}"></div></div></details>
     <label>Detalle (motivo del premio o descuento; en canje, qué se entregó)</label><input id="lN">
-    <div class="bar" style="margin:14px 0 0"><span class="grow"></span><button type="button" class="b" id="lX">Cancelar</button><button type="button" class="b p" id="lOk">Registrar liquidación</button></div></form>`;
-  let sel=[],vsel=0;
+    <div class="bar" style="margin:14px 0 0"><span class="grow"></span><button type="button" class="b" id="lX">Cancelar</button><button type="button" class="b p" id="lOk">Registrar pago</button></div></form>`;
   const premio=()=>r2(+$('#lP').value||0),desc=()=>r2(+$('#lD').value||0);
-  const sugerir=()=>{$('#lV').value=Math.max(0,r2(vsel+premio()-desc()-pen.credito))};
-  const calc=()=>{
-    const a=$('#lA').value;$('#lRefBox').hidden=a==='todo';
-    sel=pen.dias.filter(x=>enRango(x.d,a,$('#lRef').value));vsel=r2(sel.reduce((s,x)=>s+x.valor,0));
-    $('#lRes').innerHTML=`<b>${mensual?sel.length+' mes(es) · '+r2(sel.reduce((s,x)=>s+x.dias,0))+' día(s)':sel.length+' día(s)'}</b> · ${r2(sel.reduce((s,x)=>s+x.horas,0))} horas · valor <b>${money(vsel)}</b>${pen.credito>0?` · saldo a favor ya entregado ${money(pen.credito)}`:''}`;
-    $('#lSem').innerHTML=mensual&&sel.length?`<table><tr><th>Semana</th><th class="n">Días</th><th class="n">Faltas</th><th class="n">Descuento</th></tr>`+sel.map(x=>
-      `<tr><td colspan="4"><b>${x.d}</b> · sueldo ${money(p.rate)} · semana ${money(x.mes.semanal)} · ${x.mes.cerrado?'mes terminado':'mes en curso: se paga lo trabajado hasta hoy'} · pendiente <b>${money(x.valor)}</b></td></tr>`+
-      x.mes.semanas.filter(w=>w.esperados||w.hechos).map(w=>`<tr><td>${w.desde.slice(8)} al ${w.hasta.slice(8)}</td><td class="n">${r2(w.hechos)} de ${w.esperados}${w.extra?' (+'+r2(w.extra)+' extra)':''}</td><td class="n">${r2(w.faltan)}</td><td class="n">${x.mes.cerrado&&w.faltan?'− '+money(w.descuento):'—'}</td></tr>`).join('')).join('')+'</table>':'';
-    sugerir();
+  const elegidos=()=>pen.dias.filter(x=>marcados.has(x.d));
+  const suma=a=>r2(a.reduce((s,x)=>s+x.valor,0));
+  const resumen=()=>{
+    const previo=$('#lM').value==='previo',sel=suma(elegidos());
+    if(previo){$('#lV').value=sel;$('#lP').value=$('#lD').value=''}
+    else if(!manual){const v=r2(sel+premio()-desc()-pen.credito);$('#lV').value=sel||premio()?Math.max(0,v):''}
+    $('#lV').disabled=$('#lP').disabled=$('#lD').disabled=false;if(previo)$('#lV').disabled=$('#lP').disabled=$('#lD').disabled=true;
+    const pago=+$('#lV').value||0,resta=r2(pen.valor-(previo?sel:pago-premio()+desc()+pen.credito));
+    const falta=r2(sel-(pago-premio()+desc()+pen.credito));
+    $('#lRes').innerHTML=`Marcado: <b>${money(sel)}</b> · Pagas: <b>${money(previo?0:pago)}</b>
+      <div style="font-size:18px;margin-top:4px">${resta<-0.005?`Queda saldo a favor: <b>${money(-resta)}</b>`:`Quedará pendiente: <b>${money(Math.max(0,resta))}</b>`}</div>
+      ${previo?'<span class="mut">Se da de baja sin registrar dinero.</span>':
+        sel&&falta>0.005?`<span class="mut">No cubre todo lo marcado: quedan ${money(falta)} de esos días.</span>`:
+        sel&&falta<-0.005?`<span class="mut">Sobran ${money(-falta)}: se aplican a lo más antiguo sin marcar.</span>`:
+        !sel&&pago?'<span class="mut">Sin marcar nada, se descuenta de lo más antiguo.</span>':''}`;
   };
-  $('#lA').onchange=$('#lRef').onchange=calc;
-  $('#lP').oninput=$('#lD').oninput=()=>{if($('#lM').value!=='previo')sugerir()};
-  $('#lM').onchange=e=>{const previo=e.target.value==='previo';$('#lV').disabled=previo;$('#lP').disabled=$('#lD').disabled=previo;if(previo){$('#lP').value=$('#lD').value='';$('#lV').value=vsel}else sugerir()};
+  const lista=()=>{
+    grupos=agrupar(pen.dias,modo);
+    dg.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('p',b.dataset.modo===modo));
+    $('#lList').innerHTML=grupos.length?grupos.map((g,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);margin:0;color:inherit;font-size:14px">
+      <input type="checkbox" data-g="${i}" style="width:20px;height:20px" ${g.items.every(x=>marcados.has(x.d))?'checked':''}>
+      <span style="flex:1">${g.nombre} <span class="mut">· ${g.dias} día(s)</span></span><b>${money(g.valor)}</b></label>`).join(''):'<div class="empty">No hay nada pendiente. Puedes registrar un premio.</div>';
+    dg.querySelectorAll('[data-g]').forEach(c=>c.indeterminate=!c.checked&&grupos[c.dataset.g].items.some(x=>marcados.has(x.d)));
+  };
+  dg.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;lista()});
+  $('#lList').onchange=e=>{const g=grupos[e.target.dataset.g];if(!g)return;g.items.forEach(x=>e.target.checked?marcados.add(x.d):marcados.delete(x.d));resumen()};
+  $('#lAll').onclick=()=>{pen.dias.forEach(x=>marcados.add(x.d));lista();resumen()};
+  $('#lV').oninput=()=>{manual=$('#lV').value!=='';resumen()};
+  $('#lP').oninput=$('#lD').oninput=resumen;
+  $('#lM').onchange=()=>{manual=false;resumen()};
   $('#lX').onclick=()=>dg.close();
   $('#lOk').onclick=async()=>{
     const metodo=$('#lM').value,previo=metodo==='previo',nota=$('#lN').value.trim(),monto=previo?0:r2(+$('#lV').value||0);
-    const extra=previo?0:premio(),menos=previo?0:desc();
-    if(!sel.length&&!extra)return alert('No hay nada pendiente en ese periodo. Para premiar, escribe el valor en "Premio / extra".');
+    const extra=previo?0:premio(),menos=previo?0:desc(),sel=elegidos();
+    if(previo&&!sel.length)return alert('Marca lo que ya estaba pagado.');
+    if(!previo&&!(monto>0)&&!menos&&!(sel.length&&pen.credito>0))return alert('Escribe el valor que vas a pagar.');
     if((extra||menos)&&!nota)return alert('Escribe en el detalle el motivo del premio o descuento.');
     if(metodo==='canje'&&!nota)return alert('Escribe en el detalle qué se entregó como canje.');
     if(!$('#lF').value)return alert('Elige la fecha de pago.');
-    const disp=previo?vsel:r2(monto-extra+menos+Math.max(0,pen.credito));
     if(!previo&&monto<extra-menos-0.005)return alert('El valor entregado no cubre el premio.');
-    if(!(disp>0)&&!extra&&!menos)return alert('Escribe el valor entregado.');
-    if(!previo&&disp>vsel+0.005&&!confirm(`Entregas ${money(r2(disp-vsel))} más de lo pendiente en ese periodo. Quedará como saldo a favor para después. ¿Continuar?`))return;
+    // primero lo marcado; lo que sobre, a lo más antiguo sin marcar
+    const orden=previo?sel:[...sel,...pen.dias.filter(x=>!marcados.has(x.d))];
+    const disp=previo?suma(sel):Math.max(0,r2(monto-extra+menos+Math.max(0,pen.credito)));
     $('#lOk').disabled=true;
-    await dbPut('payments',{id:uid(),pid,date:$('#lF').value,metodo,monto,nota,premio:extra,desc:menos,items:repartir(sel,Math.max(0,disp))});
-    dg.close();toast('Liquidación registrada');done();
+    const items=repartir(orden,disp).sort((a,b)=>a.d.localeCompare(b.d));
+    await dbPut('payments',{id:uid(),pid,date:$('#lF').value,metodo,monto,nota,premio:extra,desc:menos,items});
+    dg.close();toast('Pago registrado');done();
   };
-  calc();dg.showModal();
+  lista();resumen();dg.showModal();
 }
 async function drawLiq(){
   const box=$('#liq');if(!box)return;
