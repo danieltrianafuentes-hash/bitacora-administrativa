@@ -772,9 +772,9 @@ async function vMes(){
     <div><label>Actividad</label><input id="aA"></div>
     <div><label>Negocio</label><select id="aB"><option value="">— no cambiar —</option>${bizOpts('')}</select></div>
     <div><button type="button" class="b" id="aOk">Aplicar a los días marcados</button></div></div>
-    <div class="bar" style="margin:10px 0 0"><button type="button" class="b s" data-marca="1,2,3,4,5">Marcar lunes a viernes</button><button type="button" class="b s" data-marca="1,2,3,4,5,6">Marcar lunes a sábado</button></div></div>
+    <div class="bar" style="margin:10px 0 0"><button type="button" class="b s" data-marca="0,1,2,3,4,5,6">✓ Todos los días del mes</button><button type="button" class="b s" data-marca="1,2,3,4,5">Marcar lunes a viernes</button><button type="button" class="b s" data-marca="1,2,3,4,5,6">Marcar lunes a sábado</button></div></div>
     <div class="card"><div class="bar" style="margin:0"><span id="mPen"></span><span class="grow"></span><button type="button" class="b p" id="mLiq">💵 Liquidar</button></div></div>
-    <div class="card"><div style="overflow-x:auto"><table id="mTab"><tr><th>Trabajó</th><th>Día</th><th>Horas</th><th>Actividad</th><th>Negocio</th><th></th></tr>${filas}</table></div>
+    <div class="card"><div style="overflow-x:auto"><table id="mTab"><tr><th style="white-space:nowrap"><label class="chkl" style="margin:0"><input type="checkbox" id="mAll" style="width:20px;height:20px" aria-label="Seleccionar todos los días"> Todos</label></th><th>Día</th><th>Horas</th><th>Actividad</th><th>Negocio</th><th></th></tr>${filas}</table></div>
     <div class="bar" style="margin:12px 0 0;position:sticky;bottom:0;background:inherit;padding:8px 0"><b id="mTot"></b><span class="grow"></span><button type="button" class="b p" id="mSave">Guardar mes</button></div></div>`;
   const rows=()=>[...document.querySelectorAll('#mTab tr[data-date]')];
   const total=()=>{const on=rows().filter(r=>r.querySelector('.mk').checked);
@@ -796,6 +796,9 @@ async function vMes(){
   $('#mMes').onchange=e=>{if(!e.target.value||!salir()){e.target.value=mesSel;return}mesSel=e.target.value;vMes()};
   document.querySelectorAll('[data-marca]').forEach(b=>b.onclick=()=>{const dias=b.dataset.marca.split(',').map(Number);
     rows().forEach(r=>{const k=r.querySelector('.mk');if(!k.checked&&dias.includes(+r.dataset.dw)){k.checked=true;toca(r)}});total()});
+  // casilla "Todos": al quitarla no toca los días ya guardados
+  $('#mAll').onchange=e=>{rows().forEach(r=>{const k=r.querySelector('.mk');
+    if(r.dataset.date&&k.checked!==e.target.checked&&(e.target.checked||!r.dataset.id)){k.checked=e.target.checked;toca(r)}});total()};
   $('#aOk').onclick=()=>{const h=$('#aH').value,a=$('#aA').value.trim(),b=$('#aB').value;
     if(!h&&!a&&!b)return alert('Escribe horas, actividad o negocio para aplicar.');
     const on=rows().filter(r=>r.querySelector('.mk').checked);if(!on.length)return alert('Primero marca los días.');
