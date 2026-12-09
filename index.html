@@ -78,6 +78,7 @@ button.b.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:
     <button data-v="reportes">Reportes</button>
     <button data-v="pdf">Diseño del PDF</button>
     <button data-v="drive">☁ Google Drive</button>
+    <button data-v="sync">🔄 Sincronizar</button>
   </nav>
 </div></header>
 <main><div class="wrap" id="app"></div></main>
@@ -171,8 +172,9 @@ const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=
 async function st(name,mode='readonly'){return (await dbp).transaction(name,mode).objectStore(name)}
 const dbAll=async n=>req((await st(n)).getAll());
 const dbGet=async(n,k)=>req((await st(n)).get(k));
-const dbPut=async(n,v)=>req((await st(n,'readwrite')).put(v));
-const dbDel=async(n,k)=>req((await st(n,'readwrite')).delete(k));
+const dbPut=async(n,v)=>{if(STORES.includes(n)){v.u=Date.now();queueSync()}return req((await st(n,'readwrite')).put(v))}; // u = última modificación (para sincronizar)
+const dbDel=async(n,k)=>{if(STORES.includes(n)){const t=(await dbGet('meta','tombs'))||{};t[n+'|'+k]=Date.now();
+  await req((await st('meta','readwrite')).put(t,'tombs'));queueSync()}return req((await st(n,'readwrite')).delete(k))};
 const dbClear=async n=>req((await st(n,'readwrite')).clear());
 
 /* ---------- códigos de identificación ---------- */
@@ -265,7 +267,7 @@ async function render(){
   if(stopMic)stopMic();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   await loadPeople();await migrateDays();await ensureCodes();
-  await ({dia:vDia,compras:vCompras,pagos:vPagos,negocios:vNegocios,equipo:vEquipo,reportes:vReportes,pdf:vPdfDiseno,drive:vDrive}[view])();
+  await ({dia:vDia,compras:vCompras,pagos:vPagos,negocios:vNegocios,equipo:vEquipo,reportes:vReportes,pdf:vPdfDiseno,drive:vDrive,sync:vSync}[view])();
 }
 
 /* ---------- VISTA: bitácora del día ---------- */
@@ -1294,7 +1296,127 @@ function micBar(target,withLang){
 document.addEventListener('close',e=>{if(stopMic&&e.target.tagName==='DIALOG')stopMic()},true);
 ['tDesc','bDesc'].forEach(id=>{const t=$('#'+id);t.before(micBar(t))});
 
-render();
+/* ---------- sincronización entre dispositivos (repositorio PRIVADO de GitHub) ---------- */
+// data.json guarda los registros; cada foto/PDF va una sola vez en evidencias/<id>.
+const SY={get repo(){return localStorage.getItem('syncRepo')||''},get token(){return localStorage.getItem('syncToken')||''}};
+const syncOn=()=>!!(SY.repo&&SY.token);
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${SY.repo}${path}`,{cache:'no-store',...opt,
+    headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json'}});
+  if(!r.ok){const e=new Error(r.status===401?'La clave no es válida o venció':r.status===403?'La clave no tiene permiso (o se alcanzó el límite de GitHub)':r.status===404?'No se encontró el repositorio (revisa el nombre y el permiso de la clave)':'GitHub respondió '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+const b64=async blob=>(await b2d(blob)).split(',')[1]||'';
+const unb64=async(c,type)=>(await fetch(`data:${type||'application/octet-stream'};base64,${c.replace(/\n/g,'')}`)).blob();
+const ghPut=(path,content,sha)=>gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Sincronización '+new Date().toISOString(),content,sha})});
+const localSettings=()=>JSON.stringify(['pdfcfg','cur','horasJornada','pagoAdj'].map(k=>localStorage.getItem(k)));
+async function syncOnce(){
+  const priv=await gh('');
+  if(!priv.private)throw new Error('El repositorio de datos debe ser PRIVADO');
+  let tree=[];try{tree=(await gh('/git/trees/'+priv.default_branch+'?recursive=1')).tree}catch(e){if(e.status!==409&&e.status!==404)throw e}
+  const shas=Object.fromEntries(tree.map(x=>[x.path,x.sha]));
+  let remote=null;
+  if(shas['data.json'])remote=JSON.parse(await(await unb64((await gh('/git/blobs/'+shas['data.json'])).content)).text());
+
+  const local={};for(const s of STORES)local[s]=await dbAll(s);
+  const tombs={...(remote?.tombs||{})};
+  for(const [k,t] of Object.entries((await dbGet('meta','tombs'))||{}))tombs[k]=Math.max(t,tombs[k]||0);
+  // dispositivo nuevo y sin registros: adopta lo de la nube (evita duplicar los socios de ejemplo)
+  const fresh=remote&&!localStorage.getItem('syncLast')&&!local.tasks.length&&!local.purchases.length&&!local.days.length;
+
+  const merged={};
+  for(const s of STORES){
+    const m=new Map((remote?.[s]||[]).map(r=>[r.id,r]));
+    if(!fresh)for(const r of local[s]){const o=m.get(r.id);if(!o||(r.u||0)>=(o.u||0))m.set(r.id,r)}
+    for(const [id,r] of m){const t=tombs[s+'|'+id];if(t&&t>=(r.u||0))m.delete(id)}
+    merged[s]=[...m.values()].map(r=>({...r})); // copia: no alterar la foto local
+  }
+  for(const s of ['tasks','purchases']){ // dos dispositivos pudieron generar el mismo código
+    const seen=new Set();
+    for(const r of merged[s].sort((a,b)=>(a.u||0)-(b.u||0)))if(r.code){if(seen.has(r.code)){delete r.code;r.u=Date.now()}else seen.add(r.code)}
+  }
+
+  // evidencias: subir las que faltan en la nube y bajar las que faltan aquí
+  const have=new Map();for(const s of STORES)for(const r of local[s])for(const f of r.files||[])if(f.blob)have.set(f.id,f.blob);
+  for(const s of STORES)for(const r of merged[s])for(const f of r.files||[]){
+    const p='evidencias/'+f.id;
+    if(!f.blob)f.blob=have.get(f.id);
+    if(f.blob&&!shas[p]){syncMsg('Subiendo '+f.name+'…');await ghPut(p,await b64(f.blob));shas[p]='ok';have.set(f.id,f.blob)}
+    else if(!f.blob){if(!shas[p])throw new Error('Falta una evidencia en la nube: '+f.name);
+      syncMsg('Descargando '+f.name+'…');f.blob=await unb64((await gh('/git/blobs/'+shas[p])).content,f.type);have.set(f.id,f.blob)}
+  }
+
+  // ajustes (diseño del PDF, moneda, pagos): gana el dispositivo que los cambió
+  const mine=localSettings(),snap=localStorage.getItem('syncSettings');
+  const settings=remote?.settings&&(fresh||mine===snap||snap===null)?remote.settings:mine;
+
+  const out={v:2,tombs,settings};
+  for(const s of STORES)out[s]=merged[s].map(r=>r.files?{...r,files:r.files.map(({blob,...f})=>f)}:r).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const canon=o=>o&&JSON.stringify({v:2,tombs:o.tombs,settings:o.settings,...Object.fromEntries(STORES.map(s=>[s,[...(o[s]||[])].sort((a,b)=>String(a.id).localeCompare(String(b.id)))]))});
+  if(canon(out)!==canon(remote))await ghPut('data.json',await b64(new Blob([JSON.stringify(out)])),shas['data.json']);
+
+  // aplicar en este dispositivo sin pisar lo que se haya editado mientras tanto
+  let changed=false;
+  for(const s of STORES){
+    const before=new Map(local[s].map(r=>[r.id,r])),now=new Map((await dbAll(s)).map(r=>[r.id,r])),keep=new Set(merged[s].map(r=>r.id));
+    for(const r of merged[s]){const cu=now.get(r.id),o=before.get(r.id);
+      if(cu&&(cu.u||0)!==(o?.u||0))continue;
+      if(!o||fresh||(r.u||0)!==(o.u||0)){await req((await st(s,'readwrite')).put(r));changed=true}}
+    for(const [id,o] of before)if(!keep.has(id)&&(now.get(id)?.u||0)===(o.u||0)){await req((await st(s,'readwrite')).delete(id));changed=true}
+  }
+  await req((await st('meta','readwrite')).put(tombs,'tombs'));
+  if(settings!==mine){JSON.parse(settings).forEach((v,i)=>{const k=['pdfcfg','cur','horasJornada','pagoAdj'][i];v===null?localStorage.removeItem(k):localStorage.setItem(k,v)});changed=true}
+  localStorage.setItem('syncSettings',settings);
+  localStorage.setItem('syncLast',new Date().toISOString());
+  return changed;
+}
+let syncing=null,syncTimer=0,syncAgain=false;
+function syncMsg(m){const el=$('#syLog');if(el)el.textContent=m}
+function syncNow(){
+  if(!syncOn())return Promise.resolve();
+  if(syncing){syncAgain=true;return syncing}
+  const run=async()=>{
+    syncMsg('Sincronizando…');
+    let changed;
+    try{changed=await syncOnce()}catch(e){if(e.status!==409&&e.status!==422)throw e;changed=await syncOnce()} // otro dispositivo guardó a la vez
+    syncMsg('Sincronizado: '+new Date().toLocaleString('es'));
+    // refresca la pantalla solo si no se está escribiendo
+    if(changed&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))await render();
+  };
+  syncing=run().catch(e=>{syncMsg('Error: '+e.message);toast('🔄 No se pudo sincronizar: '+e.message)})
+    .finally(()=>{syncing=null;if(syncAgain){syncAgain=false;queueSync()}});
+  return syncing;
+}
+function queueSync(){if(!syncOn())return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,4000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',()=>syncNow());
+document.addEventListener('change',e=>{if(e.target.closest('#app'))queueSync()});
+async function vSync(){
+  const last=localStorage.getItem('syncLast');
+  $('#app').innerHTML=`<div class="card"><h2>🔄 Sincronizar entre dispositivos</h2>
+    <p class="mut">Tus datos se guardan en un repositorio <b>privado</b> de GitHub. Conecta cada computador o celular una sola vez, empezando por el que ya tiene tus registros.</p>
+    <div class="row"><div><label>Repositorio de datos (usuario/nombre)</label><input id="syRepo" value="${esc(SY.repo)}" placeholder="usuario/bitacora-datos" autocomplete="off"></div>
+    <div><label>Clave de acceso de GitHub (token)</label><input id="syTok" type="password" value="${esc(SY.token)}" autocomplete="off"></div></div>
+    <div class="bar" style="margin:12px 0 0"><button class="b p" id="sySave">Guardar y sincronizar</button>${syncOn()?'<button class="b" id="syOff">Desconectar este dispositivo</button>':''}</div>
+    <p class="mut" id="syLog">${last?'Última sincronización: '+new Date(last).toLocaleString('es'):'Aún no se ha sincronizado.'}</p></div>
+    <div class="card"><h2>Cómo crear la clave</h2><ol class="mut">
+    <li>Entra a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/personal-access-tokens/new</a>.</li>
+    <li>Nombre: <b>bitacora</b>. Elige el vencimiento.</li>
+    <li>En <b>Repository access</b>: <b>Only select repositories</b> → <b>bitacora-datos</b>.</li>
+    <li>En <b>Permissions</b>: <b>Contents</b> → <b>Read and write</b>.</li>
+    <li>Genera la clave, cópiala y pégala aquí. No la compartas: quien la tenga puede ver tus datos.</li></ol></div>`;
+  $('#sySave').onclick=async()=>{
+    const repo=$('#syRepo').value.trim(),tok=$('#syTok').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return alert('Escribe el repositorio como usuario/nombre y pega la clave.');
+    if(repo!==SY.repo){localStorage.removeItem('syncLast');localStorage.removeItem('syncSettings')}
+    localStorage.setItem('syncRepo',repo);localStorage.setItem('syncToken',tok);
+    await syncNow();
+    if(view==='sync'&&!$('#syLog').textContent.startsWith('Error'))vSync();
+  };
+  if($('#syOff'))$('#syOff').onclick=()=>{localStorage.removeItem('syncToken');vSync()};
+}
+
+render().then(()=>syncNow());
 </script>
 </body>
 </html>
